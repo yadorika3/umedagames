@@ -16,8 +16,11 @@
     --shell-dark: #8a0d18;
     --steel: #8a8378;
   }
-  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  *{ touch-action: manipulation; box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   html, body{
+    touch-action: none;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
     margin:0; padding:0; height:100%; overflow:hidden;
     background: radial-gradient(ellipse at 50% 20%, #3a2c22, #150f0a 70%);
     font-family: 'Yu Gothic', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
@@ -270,15 +273,7 @@
             <circle cx="34" cy="34" r="4" fill="#e9dfc0"/>
           </svg>
           <h1 id="overlayTitle">目玉つみ</h1>
-          <div class="sub" id="overlaySub">
-            操作：下の◀▶ボタンで左右移動、JUMPボタンでジャンプ<br>
-            （PCなら矢印キーとスペースキーでも操作可）<br><br>
-            上の卵が割れて、目玉や目玉焼きが降ってくる。<br>
-            ひとつめ骸骨の頭で受けとめろ。5つ積み重ねるたびに<br>
-            頭の目玉がじわりと大きくなる。<br>
-            スマホを見ながら歩いてくる男にはジャンプでよける。<br>
-            まれに現れるから傘お化けにはぶつかると、目玉の大雨タイム。
-          </div>
+          <div class="sub" id="overlaySub">目玉焼きをよけて、目玉をとれ</div>
           <div id="startBtn">はじめる</div>
         </div>
 
@@ -316,6 +311,19 @@
 
 <script>
 (function(){
+  // ---- iOS: ピンチ・ダブルタップ拡大を拒否 ----
+  ['gesturestart','gesturechange','gestureend'].forEach(function(t){
+    document.addEventListener(t, function(e){ e.preventDefault(); }, {passive:false});
+  });
+  document.addEventListener('touchmove', function(e){ e.preventDefault(); }, {passive:false});
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', function(e){
+    const now = Date.now();
+    if(now - lastTouchEnd <= 350) e.preventDefault();
+    lastTouchEnd = now;
+  }, {passive:false});
+  document.addEventListener('dblclick', function(e){ e.preventDefault(); }, {passive:false});
+  document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
   const canvas = document.getElementById('game');
   const realCtx = canvas.getContext('2d');
   let ctx = realCtx;
@@ -522,8 +530,8 @@
     overlay.classList.add('hidden');
     running = true;
   }
-  startBtn.addEventListener('click', startGame);
-  restartBtn.addEventListener('click', startGame);
+  startBtn.addEventListener('pointerdown', function(e){ e.preventDefault(); startGame(); });
+  restartBtn.addEventListener('pointerdown', function(e){ e.preventDefault(); startGame(); });
 
   // ---- spawning ----
   function spawnItem(){

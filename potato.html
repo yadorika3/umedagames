@@ -233,15 +233,15 @@ function fake(f,who){f.mat.color.setRGB(1,1,1);if(wl(f.len)<f.Lg)f.syT=wl(f.len)
    const gt=$('gt'),gl=$('gl');gt.innerHTML='カリカリで<br>ウマウマ！';gt.style.color='#ffe14a';gt.style.fontSize='52px';gl.dataset.v=0;gl.textContent='もう一回！';gl.style.fontSize='56px';
    G.bonus=true;G.bonusRoll=Math.random()<.65;G.rig=null;potOn();
    setTimeout(()=>{gt.style.fontSize='';gl.style.fontSize='';G.crack=null;G.rays=null;$('dim').className='';$('gacha').className='';G.cur=null;f.alive=false;
-    flights.push({m:f.mesh,t:0,from:f.mesh.position.clone(),to:new V3(0,9,1)});setTimeout(()=>{G.phase='player';G.who=who;if(G.fixed){G.si++;G.rig=null}G.busy=false},900)},2400)},1700)},2800)}
-function reveal(f,who){if(f.len<3&&(G.fixed||Math.random()<.7)){fake(f,who);return}const rr=rar(f.len),col=rr[1],tier=rr[2];f.mat.color.setRGB(1,1,1);f.glow=new THREE.Color(col);if(wl(f.len)<f.Lg)f.syT=wl(f.len)/f.Lg;
+    flights.push({m:f.mesh,t:0,from:f.mesh.position.clone(),to:new V3(0,9,1)});setTimeout(()=>{G.phase='player';G.who=who;G.busy=false},900)},2400)},1700)},2800)}
+function reveal(f,who){if(f.len<3&&Math.random()<.7){fake(f,who);return}const rr=rar(f.len),col=rr[1],tier=rr[2];f.mat.color.setRGB(1,1,1);f.glow=new THREE.Color(col);if(wl(f.len)<f.Lg)f.syT=wl(f.len)/f.Lg;
  const[x,y]=tp(f,.4);flash(tier>=4?'#fff':col);G.rays={c:col,a:.35,t:0,x,y};
  $('gt').textContent=rr[0]+(tier>=3?'!!':'');$('gt').style.color=col;$('gl').dataset.v=0;count($('gl'),f.len,'cm');
  emit(x,y,[25,35,55,90,150,260][tier],{c:col,sp:8,size:5,life:50,g:.1});emit(x,y,[8,0,10,20,40,80][tier],{ch:tier==0?'💨':'✨',sp:9,size:9,life:60,g:.05});
  if(tier>=4){confetti();ani($('wrap'),'shake');vib([80,40,80,40,200])}if(tier==5){setTimeout(confetti,500);G.rainbow=true}
  const sn=[[200,150,100],[400,500],[500,600,700],[523,659,784],[523,659,784,1047],[523,659,784,1047,1319,1568]][tier];sn.forEach((q,i)=>beep(q,.18,tier?'triangle':'sawtooth',.07,i*.11));
  setTimeout(()=>finishPull(f,who),2400)}
-function finishPull(f,who){if(G.fixed){G.si++;if(G.rig&&G.rig.alive&&G.rig!==f)setLen(G.rig,G.rig.len0);G.rig=null}if(G.bonus){if(G.rig&&G.rig.alive&&G.rig!==f)setLen(G.rig,G.rig.len0);G.bonus=false;G.bonusRoll=false;G.rig=null;potOff();}G.rays=null;G.rainbow=false;$('dim').className='';$('gacha').className='';G.cur=null;f.alive=false;f.glow=null;
+function finishPull(f,who){if(G.bonus){if(G.rig&&G.rig.alive&&G.rig!==f)setLen(G.rig,G.rig.len0);G.bonus=false;G.bonusRoll=false;G.rig=null;potOff();}G.rays=null;G.rainbow=false;$('dim').className='';$('gacha').className='';G.cur=null;f.alive=false;f.glow=null;
  flights.push({m:f.mesh,t:0,from:f.mesh.position.clone(),to:new V3(who=='me'?-3.4:3.4,6,1)});
  setTimeout(()=>{G[who].push(f);const sl=$(who=='me'?'L':'R').children[G[who].length-1],rr=rar(f.len);sl.innerHTML=`<span>${rr[0]}</span><span>${f1(f.len)}</span>`;sl.className='slot on';sl.style.borderColor=rr[1];count($(who=='me'?'sm':'sk'),sum(who));pop(f1(f.len)+'cm',W()/2,H()*.42,rr[1]);
   setTimeout(()=>{G.n++;G.n>=6?finish():turn(G.n%2==0?'me':'cpu')},900)},800)}
@@ -265,18 +265,12 @@ function blast(who){banner('💥','#ff6a00');ani($('wrap'),'shake');flash('#fff'
   beep(80,.3,'sawtooth',.1)},i*350)})}
 function newGame(){potOff();debris.forEach(q=>sc.remove(q.m));debris=[];spill.forEach(q=>sc.remove(q.m));spill=[];P2=[];Pl=null;G={phase:'player',n:0,me:[],cpu:[],busy:true,cur:null,rays:null};grp.visible=true;grp.scale.setScalar(1);$('ov').className='';$('dim').className='';$('gacha').className='';
  ['L','R'].forEach(k=>{$(k).innerHTML='<div class=slot>?</div>'.repeat(3)});$('sm').dataset.v=$('sk').dataset.v=0;$('sm').textContent=$('sk').textContent='0.0';buildScene();setTimeout(()=>turn('me'),300)}
-// ===== プロモーション(確率固定)モード =====
-// 引く順に結果の長さ(cm)を固定。どのポテトを選んでも、引いた順で台本どおりの長さになる。
-// 1.3 と 0.9 はハズレ→画面が割れる→「もう一回」。直後の一回が112cm / 140cm のUR。
-const SCRIPT=[8.4,1.3,112,15.6,6.2,0.9,140,46.0];
-function fixFry(f){const L=G.script[G.si];if(L===undefined||f===G.rig)return;if(G.rig&&G.rig.alive)setLen(G.rig,G.rig.len0);if(f.len0===undefined)f.len0=f.len;setLen(f,L);G.rig=f}
-function startFixed(){newGame();G.fixed=true;G.script=SCRIPT;G.si=0}
 // ===== 入力 =====
 const _v=new V3(),scr=p=>{_v.copy(p).project(cam);return[(_v.x*.5+.5)*W(),(-_v.y*.5+.5)*H()]},tp=(f,k)=>scr(f.mesh.localToWorld(new V3(0,f.Lg*k,0)));
 const segD=(px,py,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((px-a[0])*dx+(py-a[1])*dy)/l));return Math.hypot(px-a[0]-t*dx,py-a[1]-t*dy)};
 cv.addEventListener('pointerdown',e=>{Tch={x:e.clientX,y:e.clientY,pts:[[e.clientX,e.clientY,performance.now()]],down:true};emit(e.clientX,e.clientY,8,{c:'#fff',sp:3,size:3,life:20});if(Pl&&Pl.mode=='hold'){Pl.mode='drag';Pl.y0=e.clientY+Pl.p*H()*.5;Pl.x0=e.clientX;Pl.t=Pl.p;return}if(G.phase!='player'||G.busy||Pl)return;let best=null,bd=44;
  pool.forEach(f=>{if(!f.alive)return;const p=[1.8,2.3,2.8,f.tipY].map(y=>scr(f.mesh.localToWorld(new V3(0,y-f.by,0))));for(let i=0;i<3;i++){const dd=segD(e.clientX,e.clientY,p[i],p[i+1]);if(dd<bd){bd=dd;best=f}}});
- if(best){Pl={f:best,mode:'drag',p:0,s:0,ts:0,ck:0,pk:0,lag:0,y0:e.clientY,x0:e.clientX,dec:false,tick:0,who:G.who};G.cur=best;if(G.fixed)fixFry(best);else if(G.bonus)rigFry(best)}else Sg={x0:e.clientX,lx:e.clientX,dir:0,run:0,off:0}});
+ if(best){Pl={f:best,mode:'drag',p:0,s:0,ts:0,ck:0,pk:0,lag:0,y0:e.clientY,x0:e.clientX,dec:false,tick:0,who:G.who};G.cur=best;if(G.bonus)rigFry(best)}else Sg={x0:e.clientX,lx:e.clientX,dir:0,run:0,off:0}});
 addEventListener('pointermove',e=>{
  if(Tch&&Tch.down){Tch.x=e.clientX;Tch.y=e.clientY;Tch.pts.push([e.clientX,e.clientY,performance.now()]);if(Tch.pts.length>40)Tch.pts.shift()}
  if(Pl&&Pl.mode=='drag'){const dx=e.clientX-Pl.x0,dy=Pl.y0-e.clientY;
@@ -312,5 +306,5 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1e3)
  if(G.pulse)grp.scale.setScalar(1+.03*Math.sin(T*16));
  R.render(sc,cam);drawFx();drawCrack();drawTouch()}
 requestAnimationFrame(loop);
-$('ov').innerHTML='<div class=card><h1>🍟 ポテトバトル</h1><p>2人で交互に、ポテトを3本ずつ引き抜こう！<br>📱 スマホは交代で渡してね<br>👆 上にスワイプで引き抜き<br>↔ 左右スワイプで箱をゆらして、好きなポテトを探そう<br>💪 長いほど、なかなか抜けない<br>📏 3本の長さの合計が長いほうの勝ち<br>🎰 長さは引き抜くまで分からない<br>⚠️ 超ロングも、ちびポテトもいるぞ！</p><button id=go>スタート！</button><br><button id=pm style="background:#444;font-size:15px;padding:8px 18px">🎬 プロモーション(確率固定)</button></div>';$('ov').className='on';$('go').onclick=()=>{beep(660,.1);newGame()};$('pm').onclick=()=>{beep(660,.1);startFixed()};if(location.hash=='#promo')setTimeout(startFixed,300);
+$('ov').innerHTML='<div class=card><h1>🍟 ポテトバトル</h1><p>2人で交互に、ポテトを3本ずつ引き抜こう！<br>📱 スマホは交代で渡してね<br>👆 上にスワイプで引き抜き<br>↔ 左右スワイプで箱をゆらして、好きなポテトを探そう<br>💪 長いほど、なかなか抜けない<br>📏 3本の長さの合計が長いほうの勝ち<br>🎰 長さは引き抜くまで分からない<br>⚠️ 超ロングも、ちびポテトもいるぞ！</p><button id=go>スタート！</button></div>';$('ov').className='on';$('go').onclick=()=>{beep(660,.1);newGame()};
 </script></body></html>

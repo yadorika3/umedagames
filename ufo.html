@@ -17,11 +17,11 @@
     --gold:#ffe066;
     --danger:#ff5f5f;
   }
-  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation;}
   html,body{
     margin:0; width:100%; height:100%; overflow:hidden; background:#8ec9e8;
     font-family:'Share Tech Mono', monospace; color:var(--term-green);
-    overscroll-behavior:none; touch-action:none; user-select:none;
+    overscroll-behavior:none; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-text-size-adjust:100%;
   }
   #app{position:fixed; inset:0;}
   canvas{display:block; width:100%; height:100%;}
@@ -205,10 +205,6 @@
       <b>A / D</b>：左右噴射&nbsp;&nbsp;<b>W / S</b>：前後噴射<br>
       <b>SHIFT</b>：減速アシスト(燃料消費)
     </div>
-    <p class="rule">高層ビルの谷間を抜けた先、光の柱が立っている田舎の家が目的地。燃料は限られている、無駄撃ちは禁物。<br>
-    <b>ビル・飛行機・鳥に少しでも触れると、UFOごと大爆発。</b><br>
-    街路樹や街灯、駐車車両にはぶつかっても軽く弾かれるだけ。<br>
-    地面に速く落ちすぎても危険。目的地の緑のパッドにそっと低速で着地しよう。</p>
     <button class="btn" id="startBtn">DESCEND ▶</button>
   </div>
 </div>
@@ -236,6 +232,25 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  // ---- iOS: ダブルタップ・ピンチ拡大を拒否 ----
+  ['gesturestart','gesturechange','gestureend'].forEach(function(t){
+    document.addEventListener(t, function(e){ e.preventDefault(); }, {passive:false});
+  });
+  document.addEventListener('touchmove', function(e){ e.preventDefault(); }, {passive:false});
+  var lastTouchEnd = 0;
+  document.addEventListener('touchend', function(e){
+    var now = Date.now();
+    var t = e.target;
+    var isBtn = t && t.closest && t.closest('#startBtn,#restartBtn,#retryBtn');
+    if(!isBtn && now - lastTouchEnd <= 350) e.preventDefault();
+    lastTouchEnd = now;
+  }, {passive:false});
+  document.addEventListener('dblclick', function(e){ e.preventDefault(); }, {passive:false});
+  document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+})();
+</script>
 <script>
 (function(){
   'use strict';
