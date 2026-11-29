@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ANYO STEP 3D</title>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
@@ -8,6 +8,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1c2c;--fg:#f4f4f4}}
 :root[data-theme="dark"]{--bg:#1a1c2c;--fg:#f4f4f4}
 html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+html,body{touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:'DotGothic16',sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #app{height:100%;position:relative}
 canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
@@ -262,6 +263,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelate
 <div id="pose"></div>
 <div id="msg"></div>
 <div id="pads"><div class="stick" id="L"><div class="knob"><i class="joy-eye"><b class="joy-pupil"></b></i><i class="joy-eye"><b class="joy-pupil"></b></i></div><i class="well"></i><span>LEFT FOOT</span></div><div class="stick" id="R"><div class="knob"><i class="joy-eye"><b class="joy-pupil"></b></i><i class="joy-eye"><b class="joy-pupil"></b></i></div><i class="well"></i><span>RIGHT FOOT</span></div></div></div>
+<script>
+/* iOS Safari: ピンチ/ダブルタップ拡大を禁止 */
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+let _lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-_lt<350)e.preventDefault();_lt=n},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 function makeSim(level,KA,x0,Q){Q=Q||{};const RCH=Q.R||3.5,KX=Q.KX||14,KS=Q.KS||25,VM=Q.VM||9,KY=Q.KY||260,KT=Q.KT||200,LMX=Q.L||4.6,UPH=Q.UP||1.9;KA=KA||56;x0=x0||0;
