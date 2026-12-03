@@ -3,192 +3,520 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>左右対戦ブロック崩し</title>
+<title>Brick Breaker Rally</title>
 <style>
-*{box-sizing:border-box}body{margin:0;padding:20px;background:#101827;color:#e5edf7;font-family:system-ui,sans-serif;display:flex;justify-content:center}
-main{width:min(900px,100%)}h1{text-align:center;font-size:clamp(20px,4vw,30px);margin:0 0 12px}
-.top{display:flex;justify-content:space-between;gap:12px;margin:10px 0;font-weight:700}.left{color:#60a5fa}.right{color:#fb923c}
-canvas{display:block;width:100%;height:auto;border:1px solid #52647c;border-radius:12px;background:#101827;touch-action:none}
-.controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.controls button{flex:1;min-width:100px;padding:12px;border:0;border-radius:8px;background:#2563eb;color:white;font-weight:700;font-size:15px;cursor:pointer}.controls button.secondary{background:#334155}
-.help{font-size:13px;line-height:1.7;color:#bac7d8}.score{font-variant-numeric:tabular-nums}
-#overlay{position:fixed;inset:0;background:#07101ddd;display:none;align-items:center;justify-content:center;padding:20px}
-.dialog{background:#1e293b;border:1px solid #64748b;border-radius:14px;padding:28px;text-align:center;max-width:360px;width:100%}
-.dialog h2{margin:0 0 8px;font-size:28px}.dialog p{color:#cbd5e1}
-.dialog button{padding:11px 24px;border:0;border-radius:8px;background:#2563eb;color:white;font-weight:bold;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#0f172a;color:#e5edf7;font-family:system-ui,-apple-system,sans-serif;display:flex;justify-content:center}
+main{width:min(920px,100%)}
+h1{text-align:center;font-size:clamp(22px,4vw,32px);margin:0 0 12px;letter-spacing:0.04em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0;font-weight:700;font-size:15px}
+.left{color:#60a5fa}
+.right{color:#fb923c}
+.rally-badge{background:#1e293b;border:1px solid #475569;padding:4px 12px;border-radius:999px;font-size:13px;color:#f8fafc}
+canvas{display:block;width:100%;height:auto;border:1px solid #475569;border-radius:12px;background:#0f172a;touch-action:none}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.controls button{flex:1;min-width:100px;padding:12px;border:0;border-radius:8px;background:#2563eb;color:white;font-weight:700;font-size:15px;cursor:pointer}
+.controls button:hover{background:#1d4ed8}
+.controls button.secondary{background:#334155}
+.controls button.secondary:hover{background:#475569}
+.help{font-size:13px;line-height:1.75;color:#cbd5e1;background:#1e293b88;padding:12px 14px;border-radius:10px;border:1px solid #334155}
+.score{font-variant-numeric:tabular-nums}
+#overlay{position:fixed;inset:0;background:#07101ddd;display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.dialog{background:#1e293b;border:1px solid #64748b;border-radius:14px;padding:28px;text-align:center;max-width:380px;width:100%}
+.dialog h2{margin:0 0 8px;font-size:28px}
+.dialog p{color:#cbd5e1;margin:0 0 20px}
+.dialog button{padding:11px 24px;border:0;border-radius:8px;background:#2563eb;color:white;font-weight:bold;font-size:16px;cursor:pointer}
 </style>
 </head>
 <body>
 <main>
-<h1>左右対戦ブロック崩し</h1>
-<div class="top"><span class="left">LEFT：A / D　<span class="score" id="ls">0</span></span><span id="status">待機中</span><span class="right">RIGHT：← / →　<span class="score" id="rs">0</span></span></div>
-<canvas id="game" width="800" height="580" aria-label="左右対戦ブロック崩しゲーム"></canvas>
+<h1>Brick Breaker Rally</h1>
+<div class="top">
+  <span class="left">LEFT：A / D　<span class="score" id="ls">0</span></span>
+  <span class="rally-badge" id="status">待機中｜ラリー残り: 3</span>
+  <span class="right">RIGHT：← / →　<span class="score" id="rs">0</span></span>
+</div>
+<canvas id="game" width="800" height="580" aria-label="Brick Breaker Rally ゲーム画面"></canvas>
 <div class="controls">
-<button id="start">ゲーム開始</button><button class="secondary" id="pause">一時停止</button><button class="secondary" id="reset">リセット</button>
+  <button id="start">ゲーム開始</button>
+  <button class="secondary" id="pause">一時停止</button>
+  <button class="secondary" id="reset">リセット</button>
 </div>
 <div class="help">
-<strong>操作：</strong>左プレイヤーは A / D、右プレイヤーは ← / → でパドルを移動。スマートフォン・タブレットでは自分の陣地をタッチ／ドラッグ。<br>
-<strong>勝利条件：</strong>相手陣地の床にボールを落とすか、自陣の黄色い TARGET ブロックを壊すと勝利。<br>
-<strong>フィールド：</strong>中央と左右の壁は下半分だけ。上半分は通り抜け可能。プレイヤーは中央の壁を越えられない。上半分の左右の端を抜けると反対側の端から現れる。
+  <strong>操作：</strong>左は A / D、右は ← / →（スマホ・タブレットは自陣をタッチ／ドラッグ、Spaceで開始・一時停止）。<br>
+  <strong>フィールド：</strong>中央と左右の壁は下 1/3 のみ。上 2/3 は通り抜け可能で、上エリアの左右端を抜けると反対側から出現。<br>
+  <strong>ラリー制限（3回ルール）：</strong>ボールが自陣に入ったあと、<strong>3回以内に相手陣地へ返さないと負け</strong>（パドルで打ち返すたびにカウントが減り、相手陣地に渡るとリセット）。<br>
+  <strong>勝利条件：</strong>相手陣地の床に落とす／相手が3回以内に返せない／自陣の黄色い TARGET ブロックを壊すと勝利。<br>
+  <strong>アイテム：</strong>ブロック破壊時に出現し、パドルで取ると発動 → <strong>W（ワイド：パドル拡大）</strong> / <strong>S（スロー：減速）</strong> / <strong>F（ファスト：加速）</strong> / <strong>M（マルチ：分身ボール追加）</strong>。
 </div>
 </main>
-<div id="overlay"><div class="dialog"><h2 id="winner"></h2><p id="reason"></p><button id="retry">もう一度遊ぶ</button></div></div>
+<div id="overlay">
+  <div class="dialog">
+    <h2 id="winner"></h2>
+    <p id="reason"></p>
+    <button id="retry">もう一度遊ぶ</button>
+  </div>
+</div>
 <script>
 (() => {
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-const W=800,H=580,M=400,WALL_Y=290;
-const status=document.getElementById('status'),overlay=document.getElementById('overlay');
-const keys={};
-let running=false,ended=false,raf=0,last=0,ball,bricks=[],scores=[0,0];
-const paddles=[
- {x:155,y:535,w:110,h:13,speed:7,color:'#60a5fa'},
- {x:535,y:535,w:110,h:13,speed:7,color:'#fb923c'}
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = 800, H = 580, M = 400;
+const WALL_Y = Math.round(H * 2 / 3); // 下 1/3 の高さ（y = 387〜580）が壁エリア
+const MAX_RALLY_HITS = 3;
+const statusEl = document.getElementById('status');
+const overlay = document.getElementById('overlay');
+const keys = {};
+
+let running = false, ended = false, raf = 0, last = 0;
+let balls = [], bricks = [], items = [], scores = [0, 0];
+let rallyOwnerSide = null;
+let rallyHitsUsed = 0;
+
+const paddles = [
+  { x: 155, y: 535, w: 110, baseW: 110, h: 13, speed: 7.5, color: '#60a5fa', wideTimer: 0 },
+  { x: 535, y: 535, w: 110, baseW: 110, h: 13, speed: 7.5, color: '#fb923c', wideTimer: 0 }
 ];
-function makeBricks(){
- bricks=[];
- for(let side=0;side<2;side++){
-  const base=side?425:25;
-  for(let r=0;r<5;r++)for(let c=0;c<5;c++){
-   bricks.push({x:base+c*70,y:72+r*37,w:60,h:25,side,target:r===0&&c===2,alive:true});
-  }
- }
-}
-function resetBall(){
- ball={x:400,y:390,r:9,vx:(Math.random()<.5?-1:1)*3.2,vy:-4.8};
-}
-function reset(){
- cancelAnimationFrame(raf);running=false;ended=false;scores=[0,0];
- paddles[0].x=145;paddles[1].x=545;
- makeBricks();resetBall();document.getElementById('ls').textContent='0';document.getElementById('rs').textContent='0';
- overlay.style.display='none';status.textContent='待機中';draw();
-}
-function finish(winner,why){
- running=false;ended=true;status.textContent='終了';
- document.getElementById('winner').textContent=(winner===0?'LEFT PLAYER':'RIGHT PLAYER')+' の勝ち！';
- document.getElementById('winner').style.color=winner===0?'#60a5fa':'#fb923c';
- document.getElementById('reason').textContent=why;overlay.style.display='flex';
-}
-function start(){
- if(ended)reset();if(running)return;
- running=true;last=0;status.textContent='プレイ中';raf=requestAnimationFrame(loop);
-}
-function pause(){
- if(running){running=false;cancelAnimationFrame(raf);status.textContent='一時停止';}
- else if(!ended)start();
-}
-function update(dt){
- const f=Math.min(dt/16.667,2);
- paddles.forEach((p,i)=>{
-  const left=i===0?'KeyA':'ArrowLeft',right=i===0?'KeyD':'ArrowRight';
-  let dir=(keys[right]?1:0)-(keys[left]?1:0);
-  p.x+=dir*p.speed*f;
-  p.x=Math.max(i===0?8:408,Math.min((i===0?392:792)-p.w,p.x));
- });
- const oldX=ball.x,oldY=ball.y;
- ball.x+=ball.vx*f;ball.y+=ball.vy*f;
 
- // 中央の壁：下半分では必ず反射。上半分だけ通過できる。
- const inLowerZone = ball.y+ball.r>WALL_Y;
- const crossedCenter =
-  (oldX+ball.r<=M && ball.x+ball.r>M) ||
-  (oldX-ball.r>=M && ball.x-ball.r<M);
- if(inLowerZone && crossedCenter){
-  ball.x=ball.vx>0?M-ball.r:M+ball.r;
-  ball.vx=-ball.vx;
- }
+const ITEM_TYPES = [
+  { type: 'W', label: 'W', color: '#38bdf8', desc: 'ワイド' },
+  { type: 'S', label: 'S', color: '#34d399', desc: 'スロー' },
+  { type: 'F', label: 'F', color: '#f87171', desc: 'ファスト' },
+  { type: 'M', label: 'M', color: '#c084fc', desc: 'マルチ' }
+];
 
- // 左右の端の判定
- if(inLowerZone){
-  // 下半分は壁があるので跳ね返る（壁の太さ6pxを考慮）
-  if(ball.x-ball.r<6){
-   ball.x=6+ball.r;
-   ball.vx=Math.abs(ball.vx);
-  } else if(ball.x+ball.r>W-6){
-   ball.x=W-6-ball.r;
-   ball.vx=-Math.abs(ball.vx);
+function makeBricks() {
+  bricks = [];
+  for (let side = 0; side < 2; side++) {
+    const base = side ? 425 : 25;
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        bricks.push({
+          x: base + c * 70,
+          y: 72 + r * 37,
+          w: 60,
+          h: 25,
+          side,
+          target: r === 0 && c === 2,
+          alive: true
+        });
+      }
+    }
   }
- } else {
-  // 上半分は壁がないので、画面端を抜けたら反対側へワープ
-  if(ball.x+ball.r<0){
-   ball.x=W+ball.r;
-  } else if(ball.x-ball.r>W){
-   ball.x=-ball.r;
-  }
- }
+}
 
- // 上端
- if(ball.y-ball.r<0){ball.y=ball.r;ball.vy=Math.abs(ball.vy);}
- // Bricks
- for(const b of bricks){
-  if(!b.alive)continue;
-  if(ball.x+ball.r>b.x&&ball.x-ball.r<b.x+b.w&&ball.y+ball.r>b.y&&ball.y-ball.r<b.y+b.h){
-   b.alive=false;ball.vy*=-1;
-   if(b.target){finish(b.side,'自陣の目的ブロックを破壊しました。');return;}
-   break;
+function createBall(x, y, vx, vy) {
+  return { x, y, r: 9, vx, vy };
+}
+
+function resetBalls() {
+  const dir = Math.random() < 0.5 ? -1 : 1;
+  balls = [createBall(400, 440, dir * 3.4, -4.8)];
+  rallyOwnerSide = null;
+  rallyHitsUsed = 0;
+}
+
+function updateHud() {
+  if (ended) {
+    statusEl.textContent = '終了';
+    return;
   }
- }
- // Paddles
- paddles.forEach(p=>{
-  if(ball.vy>0&&ball.y+ball.r>=p.y&&ball.y-ball.r<=p.y+p.h&&ball.x>=p.x&&ball.x<=p.x+p.w){
-   ball.y=p.y-ball.r;
-   const offset=(ball.x-(p.x+p.w/2))/(p.w/2);
-   ball.vx=offset*5.8;
-   ball.vy=-Math.sqrt(Math.max(14,ball.vx*ball.vx+25));
+  const stateLabel = running ? 'プレイ中' : '待機中';
+  if (rallyOwnerSide === null) {
+    statusEl.textContent = `${stateLabel}｜ラリー残り: ${MAX_RALLY_HITS}`;
+  } else {
+    const sideName = rallyOwnerSide === 0 ? 'LEFT' : 'RIGHT';
+    const rem = Math.max(0, MAX_RALLY_HITS - rallyHitsUsed);
+    statusEl.textContent = `${stateLabel}｜${sideName}陣地 残り ${rem} 回`;
   }
- });
- // A ball landing in one half awards the win to the opponent.
- if(ball.y-ball.r>H){
-  const loser=ball.x<M?0:1;
-  finish(1-loser,'相手陣地にボールを落としました。');
- }
 }
-function draw(){
- ctx.clearRect(0,0,W,H);
- ctx.fillStyle='#1b3553';ctx.fillRect(0,0,M,H);
- ctx.fillStyle='#432e22';ctx.fillRect(M,0,M,H);
- // Upper opening
- ctx.fillStyle='#142235';ctx.fillRect(0,0,W,WALL_Y);
- ctx.textAlign='center';ctx.font='bold 19px system-ui';
- ctx.fillStyle='#60a5fa';ctx.fillText('LEFT PLAYER',200,35);
- ctx.fillStyle='#fb923c';ctx.fillText('RIGHT PLAYER',600,35);
- ctx.font='12px system-ui';ctx.fillStyle='#a9b8ca';ctx.fillText('OPEN PASSAGE',400,55);
- // Lower-half walls only
- ctx.fillStyle='#a7b5c8';ctx.fillRect(0,WALL_Y,6,H-WALL_Y);ctx.fillRect(M-3,WALL_Y,6,H-WALL_Y);ctx.fillRect(W-6,WALL_Y,6,H-WALL_Y);
- // Bricks
- bricks.forEach(b=>{
-  if(!b.alive)return;
-  ctx.fillStyle=b.target?'#facc15':(b.side?'#c76c35':'#397ec3');
-  ctx.fillRect(b.x,b.y,b.w,b.h);
-  ctx.strokeStyle=b.target?'#fff1a8':'#ffffff55';ctx.strokeRect(b.x,b.y,b.w,b.h);
-  if(b.target){ctx.fillStyle='#422006';ctx.font='bold 10px system-ui';ctx.fillText('TARGET',b.x+b.w/2,b.y+16);}
- });
- // Paddles
- paddles.forEach(p=>{
-  ctx.fillStyle=p.color;ctx.beginPath();ctx.roundRect(p.x,p.y,p.w,p.h,7);ctx.fill();
- });
- // Ball
- ctx.shadowColor='#fff';ctx.shadowBlur=14;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
- ctx.strokeStyle='#ffffff55';ctx.setLineDash([7,7]);ctx.beginPath();ctx.moveTo(0,H-1);ctx.lineTo(W,H-1);ctx.stroke();ctx.setLineDash([]);
+
+function reset() {
+  cancelAnimationFrame(raf);
+  running = false;
+  ended = false;
+  scores = [0, 0];
+  items = [];
+  paddles[0].w = paddles[0].baseW;
+  paddles[1].w = paddles[1].baseW;
+  paddles[0].wideTimer = 0;
+  paddles[1].wideTimer = 0;
+  paddles[0].x = 145;
+  paddles[1].x = 545;
+  makeBricks();
+  resetBalls();
+  document.getElementById('ls').textContent = '0';
+  document.getElementById('rs').textContent = '0';
+  overlay.style.display = 'none';
+  updateHud();
+  draw();
 }
-function loop(t){
- if(!running)return;const dt=last?Math.min(t-last,34):16.667;last=t;
- update(dt);draw();if(running)raf=requestAnimationFrame(loop);
+
+function finish(winner, why) {
+  running = false;
+  ended = true;
+  scores[winner] += 1;
+  document.getElementById('ls').textContent = String(scores[0]);
+  document.getElementById('rs').textContent = String(scores[1]);
+  updateHud();
+  const winEl = document.getElementById('winner');
+  winEl.textContent = (winner === 0 ? 'LEFT PLAYER' : 'RIGHT PLAYER') + ' の勝ち！';
+  winEl.style.color = winner === 0 ? '#60a5fa' : '#fb923c';
+  document.getElementById('reason').textContent = why;
+  overlay.style.display = 'flex';
 }
-function movePointer(e){
- const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;
- const side=x<M?0:1,p=paddles[side];
- p.x=Math.max(side?408:8,Math.min((side?792:392)-p.w,x-p.w/2));
+
+function start() {
+  if (ended) reset();
+  if (running) return;
+  running = true;
+  last = 0;
+  updateHud();
+  raf = requestAnimationFrame(loop);
 }
-canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);movePointer(e);});
-canvas.addEventListener('pointermove',e=>{if(e.buttons)movePointer(e);});
-window.addEventListener('keydown',e=>{
- if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
- keys[e.code]=true;if(e.code==='Space')running?pause():start();
+
+function pause() {
+  if (running) {
+    running = false;
+    cancelAnimationFrame(raf);
+    statusEl.textContent = '一時停止';
+  } else if (!ended) {
+    start();
+  }
+}
+
+function spawnItem(x, y) {
+  if (Math.random() > 0.34) return;
+  const spec = ITEM_TYPES[Math.floor(Math.random() * ITEM_TYPES.length)];
+  items.push({
+    x,
+    y,
+    r: 13,
+    vy: 2.3,
+    type: spec.type,
+    label: spec.label,
+    color: spec.color
+  });
+}
+
+function applyItem(item, side) {
+  const p = paddles[side];
+  if (item.type === 'W') {
+    p.w = Math.min(185, p.baseW * 1.55);
+    p.x = Math.max(side === 0 ? 8 : 408, Math.min((side === 0 ? 392 : 792) - p.w, p.x));
+    p.wideTimer = 9000;
+  } else if (item.type === 'S') {
+    balls.forEach(b => {
+      b.vx *= 0.8;
+      b.vy *= 0.8;
+    });
+  } else if (item.type === 'F') {
+    balls.forEach(b => {
+      b.vx = Math.max(-11, Math.min(11, b.vx * 1.22));
+      b.vy = Math.max(-13, Math.min(13, b.vy * 1.22));
+    });
+  } else if (item.type === 'M') {
+    if (balls.length < 4) {
+      const base = balls[0] || createBall(400, 300, 3.5, -4.5);
+      const angleOffset = side === 0 ? 0.35 : -0.35;
+      const cos = Math.cos(angleOffset), sin = Math.sin(angleOffset);
+      const nvx = base.vx * cos - base.vy * sin;
+      const nvy = base.vx * sin + base.vy * cos;
+      balls.push(createBall(base.x, base.y, nvx, nvy === 0 ? -4.5 : nvy));
+    }
+  }
+}
+
+function trackRallyTransfer(ball) {
+  const currentSide = ball.x < M ? 0 : 1;
+  if (rallyOwnerSide === null) {
+    rallyOwnerSide = currentSide;
+    rallyHitsUsed = 0;
+  } else if (rallyOwnerSide !== currentSide) {
+    rallyOwnerSide = currentSide;
+    rallyHitsUsed = 0;
+  }
+}
+
+function update(dt) {
+  const f = Math.min(dt / 16.667, 2);
+
+  paddles.forEach((p, i) => {
+    if (p.wideTimer > 0) {
+      p.wideTimer -= dt;
+      if (p.wideTimer <= 0) {
+        p.wideTimer = 0;
+        p.w = p.baseW;
+        p.x = Math.max(i === 0 ? 8 : 408, Math.min((i === 0 ? 392 : 792) - p.w, p.x));
+      }
+    }
+    const left = i === 0 ? 'KeyA' : 'ArrowLeft';
+    const right = i === 0 ? 'KeyD' : 'ArrowRight';
+    const dir = (keys[right] ? 1 : 0) - (keys[left] ? 1 : 0);
+    p.x += dir * p.speed * f;
+    p.x = Math.max(i === 0 ? 8 : 408, Math.min((i === 0 ? 392 : 792) - p.w, p.x));
+  });
+
+  for (let idx = balls.length - 1; idx >= 0; idx--) {
+    const ball = balls[idx];
+    const oldX = ball.x;
+    ball.x += ball.vx * f;
+    ball.y += ball.vy * f;
+
+    // 中央の壁：下 1/3 では反射、上 2/3 は通過可能
+    const inLowerZone = ball.y + ball.r > WALL_Y;
+    const crossedCenter =
+      (oldX + ball.r <= M && ball.x + ball.r > M) ||
+      (oldX - ball.r >= M && ball.x - ball.r < M);
+    if (inLowerZone && crossedCenter) {
+      ball.x = ball.vx > 0 ? M - ball.r : M + ball.r;
+      ball.vx = -ball.vx;
+    }
+
+    // 左右端：下 1/3 は壁で反射、上 2/3 は反対側へワープ
+    if (inLowerZone) {
+      if (ball.x - ball.r < 6) {
+        ball.x = 6 + ball.r;
+        ball.vx = Math.abs(ball.vx);
+      } else if (ball.x + ball.r > W - 6) {
+        ball.x = W - 6 - ball.r;
+        ball.vx = -Math.abs(ball.vx);
+      }
+    } else {
+      if (ball.x + ball.r < 0) {
+        ball.x = W + ball.r;
+      } else if (ball.x - ball.r > W) {
+        ball.x = -ball.r;
+      }
+    }
+
+    // 上端反射
+    if (ball.y - ball.r < 0) {
+      ball.y = ball.r;
+      ball.vy = Math.abs(ball.vy);
+    }
+
+    trackRallyTransfer(ball);
+
+    // ブロック判定
+    for (const b of bricks) {
+      if (!b.alive) continue;
+      if (
+        ball.x + ball.r > b.x &&
+        ball.x - ball.r < b.x + b.w &&
+        ball.y + ball.r > b.y &&
+        ball.y - ball.r < b.y + b.h
+      ) {
+        b.alive = false;
+        ball.vy *= -1;
+        spawnItem(b.x + b.w / 2, b.y + b.h / 2);
+        if (b.target) {
+          finish(b.side, '自陣の目的ブロック（TARGET）を破壊しました。');
+          return;
+        }
+        break;
+      }
+    }
+
+    // パドル判定
+    for (let pIdx = 0; pIdx < paddles.length; pIdx++) {
+      const p = paddles[pIdx];
+      if (
+        ball.vy > 0 &&
+        ball.y + ball.r >= p.y &&
+        ball.y - ball.r <= p.y + p.h &&
+        ball.x >= p.x &&
+        ball.x <= p.x + p.w
+      ) {
+        ball.y = p.y - ball.r;
+        const offset = (ball.x - (p.x + p.w / 2)) / (p.w / 2);
+        ball.vx = offset * 5.8;
+        ball.vy = -Math.sqrt(Math.max(14, ball.vx * ball.vx + 25));
+
+        if (rallyOwnerSide === null) {
+          rallyOwnerSide = pIdx;
+        }
+        if (rallyOwnerSide === pIdx) {
+          rallyHitsUsed += 1;
+          if (rallyHitsUsed > MAX_RALLY_HITS) {
+            const sideName = pIdx === 0 ? 'LEFT PLAYER' : 'RIGHT PLAYER';
+            finish(1 - pIdx, `${sideName} が3回以内に相手陣地へ返せませんでした。`);
+            return;
+          }
+        }
+      }
+    }
+
+    // 床落下判定
+    if (ball.y - ball.r > H) {
+      balls.splice(idx, 1);
+      if (balls.length === 0) {
+        const loser = ball.x < M ? 0 : 1;
+        finish(1 - loser, '相手陣地にボールを落としました。');
+        return;
+      }
+    }
+  }
+
+  // アイテム落下＆取得判定
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    it.y += it.vy * f;
+    let caught = false;
+    for (let pIdx = 0; pIdx < paddles.length; pIdx++) {
+      const p = paddles[pIdx];
+      if (
+        it.y + it.r >= p.y &&
+        it.y - it.r <= p.y + p.h &&
+        it.x + it.r >= p.x &&
+        it.x - it.r <= p.x + p.w
+      ) {
+        applyItem(it, pIdx);
+        caught = true;
+        break;
+      }
+    }
+    if (caught || it.y - it.r > H) {
+      items.splice(i, 1);
+    }
+  }
+
+  updateHud();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#1b3553';
+  ctx.fillRect(0, 0, M, H);
+  ctx.fillStyle = '#432e22';
+  ctx.fillRect(M, 0, M, H);
+
+  // 上 2/3 の通り抜けエリア
+  ctx.fillStyle = '#142235';
+  ctx.fillRect(0, 0, W, WALL_Y);
+
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 19px system-ui';
+  ctx.fillStyle = '#60a5fa';
+  ctx.fillText('LEFT PLAYER', 200, 35);
+  ctx.fillStyle = '#fb923c';
+  ctx.fillText('RIGHT PLAYER', 600, 35);
+  ctx.font = '12px system-ui';
+  ctx.fillStyle = '#a9b8ca';
+  ctx.fillText('OPEN PASSAGE & WARP', 400, 55);
+
+  // 下 1/3 のみの壁
+  ctx.fillStyle = '#a7b5c8';
+  ctx.fillRect(0, WALL_Y, 6, H - WALL_Y);
+  ctx.fillRect(M - 3, WALL_Y, 6, H - WALL_Y);
+  ctx.fillRect(W - 6, WALL_Y, 6, H - WALL_Y);
+
+  // ラリー回数表示
+  if (rallyOwnerSide !== null && !ended) {
+    const rem = Math.max(0, MAX_RALLY_HITS - rallyHitsUsed);
+    const rx = rallyOwnerSide === 0 ? 200 : 600;
+    ctx.font = 'bold 14px system-ui';
+    ctx.fillStyle = rem === 0 ? '#f87171' : '#fde047';
+    ctx.fillText(`RALLY LEFT: ${rem}`, rx, WALL_Y + 24);
+  }
+
+  // ブロック
+  bricks.forEach(b => {
+    if (!b.alive) return;
+    ctx.fillStyle = b.target ? '#facc15' : (b.side ? '#c76c35' : '#397ec3');
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = b.target ? '#fff1a8' : '#ffffff55';
+    ctx.strokeRect(b.x, b.y, b.w, b.h);
+    if (b.target) {
+      ctx.fillStyle = '#422006';
+      ctx.font = 'bold 10px system-ui';
+      ctx.fillText('TARGET', b.x + b.w / 2, b.y + 16);
+    }
+  });
+
+  // アイテム
+  items.forEach(it => {
+    ctx.beginPath();
+    ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
+    ctx.fillStyle = it.color;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#0f172a';
+    ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 13px system-ui';
+    ctx.fillText(it.label, it.x, it.y + 4.5);
+  });
+
+  // パドル
+  paddles.forEach(p => {
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.roundRect(p.x, p.y, p.w, p.h, 7);
+    ctx.fill();
+  });
+
+  // ボール
+  balls.forEach(ball => {
+    ctx.shadowColor = '#fff';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  });
+
+  // 底面ライン
+  ctx.strokeStyle = '#ffffff55';
+  ctx.setLineDash([7, 7]);
+  ctx.beginPath();
+  ctx.moveTo(0, H - 1);
+  ctx.lineTo(W, H - 1);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function loop(t) {
+  if (!running) return;
+  const dt = last ? Math.min(t - last, 34) : 16.667;
+  last = t;
+  update(dt);
+  draw();
+  if (running) raf = requestAnimationFrame(loop);
+}
+
+function movePointer(e) {
+  const r = canvas.getBoundingClientRect();
+  const x = (e.clientX - r.left) * W / r.width;
+  const side = x < M ? 0 : 1;
+  const p = paddles[side];
+  p.x = Math.max(side ? 408 : 8, Math.min((side ? 792 : 392) - p.w, x - p.w / 2));
+}
+
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  movePointer(e);
 });
-window.addEventListener('keyup',e=>keys[e.code]=false);
-document.getElementById('start').addEventListener('click',start);
-document.getElementById('pause').addEventListener('click',pause);
-document.getElementById('reset').addEventListener('click',reset);
-document.getElementById('retry').addEventListener('click',()=>{reset();start();});
+canvas.addEventListener('pointermove', e => {
+  if (e.buttons) movePointer(e);
+});
+window.addEventListener('keydown', e => {
+  if (['ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  keys[e.code] = true;
+  if (e.code === 'Space') running ? pause() : start();
+});
+window.addEventListener('keyup', e => {
+  keys[e.code] = false;
+});
+document.getElementById('start').addEventListener('click', start);
+document.getElementById('pause').addEventListener('click', pause);
+document.getElementById('reset').addEventListener('click', reset);
+document.getElementById('retry').addEventListener('click', () => {
+  reset();
+  start();
+});
+
 reset();
 })();
 </script>
