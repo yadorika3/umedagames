@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <title>パパ、くちくさいよ</title>
 <meta name="claude:search" content="くさい息で綿毛を浮かせ続け、旗のゴールまで運ぶ横スクロールアクション。公園・学校・動物園・プール・遊園地の全5ステージ。子供に息を当てたり綿毛を落とすと失敗で、3回失敗するとゲームオーバー。ローポリでサイケデリックな3Dの見た目。">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap">
 <style>
 :root{--ink:#12002b;--mag:#ff2fa3;--lime:#c6ff2e;--cyan:#19e6ff;--org:#ff8a1f;color-scheme:dark;
@@ -36,7 +36,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #warn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 120px);left:50%;transform:translateX(-50%);padding:8px 18px;background:repeating-linear-gradient(135deg,#ffe14a 0 14px,#12002b 14px 28px);color:#fff;font-size:20px;pointer-events:none;white-space:nowrap;border:3px solid #fff;text-shadow:2px 2px 0 #12002b,-2px -2px 0 #12002b,2px -2px 0 #12002b,-2px 2px 0 #12002b;animation:bl .5s steps(2) infinite}
 @keyframes bl{50%{opacity:.35}}
 #gas{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,#9be00022 0,#6fa800bb 100%);opacity:0;transition:opacity .5s}
-#sel{display:none;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px auto 0;max-width:340px}#sel button{font:inherit;font-size:15px;font-weight:900;padding:8px 14px;border-radius:999px;border:3px solid #fff;background:#19e6ff;color:#12002b}</style></head><body>
+#sel{display:none;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px auto 0;max-width:340px}#sel button{font:inherit;font-size:15px;font-weight:900;padding:8px 14px;border-radius:999px;border:3px solid #fff;background:#19e6ff;color:#12002b}html,body{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;-webkit-text-size-adjust:100%}</style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div><b id="d">0</b> m<small id="best">ベスト 0 m</small><small id="lv"></small></div>
 <div id="gw">息<div id="gb"><div id="g"></div></div></div></div>
@@ -482,4 +482,4 @@ let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;T+=dt;if(state==='play')update(dt);else if(state==='bloom')bloomUpd(dt);else if(state==='ending')endUpd(dt);render(dt);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 })();
-</script></body></html>
+</script><script>['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<300)e.preventDefault();lt=n},{passive:false});document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});</script></body></html>
