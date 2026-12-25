@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>LONDON BOWLING</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@900&family=Archivo+Black&display=swap" rel="stylesheet">
+
+  <!-- Primary Three.js r128 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Synchronous Fallback CDN in case cdnjs is blocked on mobile networks -->
+  <script>
+    if (typeof window.THREE === "undefined") {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');
+    }
+  </script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #080808;
+      color: #ffffff;
+      font-family: "Arial Black", "Impact", "Helvetica Neue", Arial, sans-serif;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      overscroll-behavior: none;
+      position: fixed;
+      inset: 0;
+    }
+
+    /* 1:1 Square Album/Game Frame */
+    #stage-frame {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: min(100vw, 100dvh);
+      height: min(100vw, 100dvh);
+      transform: translate(-50%, -50%);
+      z-index: 1;
+      overflow: visible;
+      container-type: size;
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+      /* Stark high-contrast monochrome 35mm album-cover look */
+      filter: contrast(1.1);
+    }
+
+    /* Animated 35mm Film Grain Canvas Overlay */
+    #grain-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0.15;
+      mix-blend-mode: overlay;
+    }
+
+    /* Concert Vignette & Stage Floor Glow */
+    #vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 58% 76%, rgba(255, 255, 255, 0.14) 0%, transparent 44%),
+        radial-gradient(circle at 50% 45%, transparent 34%, rgba(0, 0, 0, 0.72) 100%);
+    }
+
+    /* Brief White Flash on Smash Impact */
+    #impact-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      background: radial-gradient(circle at 55% 74%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.25) 54%, transparent 82%);
+      opacity: 0;
+      transition: opacity 0.05s ease-out;
+    }
+
+    /* ======================================================
+       ICONIC "LONDON CALLING" COVER TYPOGRAPHY OVERLAY
+    ====================================================== */
+    #album-typography {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    /* Left Vertical Dusty Pink "LONDON" (1:1枠内・下詰) */
+    .london-vertical {
+      position: absolute;
+      left: 1.5%;
+      top: 1.5%;
+      bottom: 13.5%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 0px;
+      color: #e58e98;
+      font-family: "Rubik", "Archivo Black", "Arial Black", sans-serif;
+      font-weight: 900;
+      font-size: clamp(1.6rem, 13.8cqw, 6.4rem);
+      line-height: 0.80;
+      letter-spacing: 0;
+      -webkit-text-stroke: 0.06em #e58e98;
+      paint-order: stroke fill;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+    }
+
+    .london-vertical span {
+      display: block;
+      text-align: center;
+      width: 1.05em;
+    }
+    .london-vertical span:nth-child(1) { transform: rotate(-2.2deg) scaleX(1.08) scaleY(0.94); }
+    .london-vertical span:nth-child(2) { transform: rotate(1.8deg) scaleX(1.06) scaleY(0.92) translateX(2px); }
+    .london-vertical span:nth-child(3) { transform: rotate(-2.8deg) scaleX(1.08) scaleY(0.94) translateX(-1px); }
+    .london-vertical span:nth-child(4) { transform: rotate(2.1deg) scaleX(1.06) scaleY(0.92) translateX(2px); }
+    .london-vertical span:nth-child(5) { transform: rotate(-1.9deg) scaleX(1.08) scaleY(0.92); }
+    .london-vertical span:nth-child(6) { transform: rotate(1.5deg) scaleX(1.06) scaleY(0.94) translateX(-1px); }
+
+    /* Top White Italic Accent ("The Clash" position) */
+    .top-italic-logo {
+      position: absolute;
+      top: max(12px, calc(env(safe-area-inset-top, 10px) + 6px));
+      left: clamp(52px, 14vw, 210px);
+      color: #ffffff;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      font-size: clamp(0.95rem, 3.2vw, 2.5rem);
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+      transform: skewX(-8deg);
+      line-height: 1.05;
+    }
+
+    .top-italic-logo small {
+      display: block;
+      font-size: 0.56em;
+      letter-spacing: 0.12em;
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    /* Bottom Horizontal Vivid Green "BOWLING" (1:1枠内・左詰) */
+    .bowling-bottom {
+      position: absolute;
+      left: 1.5%;
+      right: 1.5%;
+      bottom: 1.2%;
+      color: #21854a;
+      font-family: "Rubik", "Archivo Black", "Arial Black", sans-serif;
+      font-weight: 900;
+      font-size: clamp(1.8rem, 16.4cqw, 7.8rem);
+      line-height: 0.84;
+      letter-spacing: -0.02em;
+      text-align: left;
+      -webkit-text-stroke: 0.055em #21854a;
+      paint-order: stroke fill;
+      filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.45));
+      white-space: nowrap;
+      transform: scaleX(1.0) scaleY(0.94) rotate(-0.4deg);
+      transform-origin: left bottom;
+    }
+
+    /* ======================================================
+       COMPACT RESPONSIVE HUD
+    ====================================================== */
+    #hud {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top, 8px));
+      right: max(8px, env(safe-area-inset-right, 8px));
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .hud-panel {
+      display: flex;
+      align-items: center;
+      gap: clamp(6px, 1.5vw, 10px);
+      background: rgba(8, 8, 8, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      backdrop-filter: blur(4px);
+    }
+
+    #board {
+      display: flex !important;
+      gap: 2px;
+      background: rgba(8, 8, 8, 0.72) !important;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 5px;
+      padding: 3px;
+      font-family: "Helvetica Neue", Arial, sans-serif !important;
+      backdrop-filter: blur(4px);
+    }
+
+    .board-cell {
+      flex: 1 1 0;
+      min-width: 24px;
+      padding: 2px 1px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      line-height: 1.15;
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    .board-cell.active {
+      border-color: #ffc857;
+      background: rgba(255, 200, 87, 0.22);
+      color: #ffffff;
+    }
+
+    .board-f {
+      font-size: 8px;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .board-m {
+      font-size: 9px;
+      font-weight: 700;
+      min-height: 10px;
+    }
+
+    .board-t {
+      font-size: 10px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .hud-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: clamp(32px, 9vw, 48px);
+    }
+
+    .hud-label {
+      font-size: clamp(0.48rem, 1.6vw, 0.58rem);
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.68);
+    }
+
+    .hud-value {
+      font-size: clamp(0.78rem, 2.6vw, 1rem);
+      font-weight: 900;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .hud-sep {
+      width: 1px;
+      height: 20px;
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .hud-buttons {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      cursor: pointer;
+      touch-action: manipulation;
+      border: 1.5px solid rgba(255, 255, 255, 0.78);
+      background: rgba(12, 12, 12, 0.86);
+      color: #ffffff;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-weight: 900;
+      font-size: clamp(0.6rem, 2vw, 0.74rem);
+      letter-spacing: 0.06em;
+      padding: 6px 10px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      transition: transform 0.08s ease, background 0.12s ease, color 0.12s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.92);
+      background: #ffffff;
+      color: #000000;
+    }
+
+    .btn-muted {
+      color: #ffc857;
+      border-color: rgba(232, 138, 150, 0.75);
+    }
+
+    /* Power Gauge during windup/drag */
+    #power-bar-wrap {
+      position: fixed;
+      left: 50%;
+      top: clamp(72px, 14dvh, 115px);
+      transform: translateX(-50%);
+      z-index: 22;
+      width: min(240px, 56vw);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    #power-bar-wrap.active {
+      opacity: 1;
+    }
+
+    .power-label {
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 0.7rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-align: center;
+      margin-bottom: 4px;
+      text-shadow: 0 2px 6px #000000;
+    }
+
+    .power-track {
+      width: 100%;
+      height: 11px;
+      background: rgba(0, 0, 0, 0.8);
+      border: 2px solid #ffffff;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    #power-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #2a9d8f 0%, #ffffff 55%, #ffc857 100%);
+    }
+
+    /* Callout Banner (STRIKE!, etc.) */
+    #banner {
+      position: fixed;
+      left: 52%;
+      top: 32%;
+      transform: translate(-50%, -50%) scale(0.65) rotate(-3deg);
+      z-index: 24;
+      pointer-events: none;
+      text-align: center;
+      opacity: 0;
+      transition: transform 0.22s cubic-bezier(0.2, 1.45, 0.4, 1), opacity 0.18s ease;
+    }
+
+    #banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1) rotate(-3deg);
+    }
+
+    #banner-main {
+      font-size: clamp(2.2rem, 9vw, 5rem);
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      text-shadow: 4px 4px 0 #000000, -2px -2px 0 #ffc857;
+      white-space: nowrap;
+    }
+
+    #banner-sub {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 12px;
+      background: #2a9d8f;
+      color: #ffffff;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: clamp(0.75rem, 2.5vw, 1.1rem);
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      border: 1.5px solid #ffffff;
+      border-radius: 4px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Clean WebGL Unsupported Fallback */
+    #fallback-msg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      background: #0a0a0a;
+      color: #ffffff;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+    }
+
+    #fallback-msg.show {
+      display: flex;
+    }
+
+    .fallback-box {
+      max-width: 340px;
+      border: 2px solid #ffc857;
+      padding: 20px;
+      border-radius: 10px;
+      background: #141414;
+    }
+
+    .fallback-box h2 {
+      color: #ffc857;
+      margin-bottom: 10px;
+      font-size: 1.2rem;
+    }
+
+    .fallback-box p {
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.85);
+    }
+  </style>
+</head>
+<body>
+  <!-- 1:1 Square Game Stage & Typography -->
+  <div id="stage-frame">
+    <canvas id="game-canvas"></canvas>
+    <div id="album-typography">
+      <div class="london-vertical">
+        <span>L</span><span>O</span><span>N</span><span>D</span><span>O</span><span>N</span>
+      </div>
+      <div class="bowling-bottom">BOWLING</div>
+    </div>
+  </div>
+
+  <!-- 35mm Film Grain Canvas -->
+  <canvas id="grain-canvas"></canvas>
+
+  <!-- Vignette & Impact Flash -->
+  <div id="vignette"></div>
+  <div id="impact-flash"></div>
+  <!-- Compact Score HUD -->
+  <div id="hud">
+    <div class="hud-panel">
+      <div class="hud-item">
+        <span class="hud-label">FRAME</span>
+        <span class="hud-value" id="hud-frame">1</span>
+      </div>
+      <div class="hud-sep"></div>
+      <div class="hud-item">
+        <span class="hud-label">PINS</span>
+        <span class="hud-value" id="hud-pins">0/10</span>
+      </div>
+      <div class="hud-sep"></div>
+      <div class="hud-item">
+        <span class="hud-label">STRIKE</span>
+        <span class="hud-value" id="hud-strikes">0</span>
+      </div>
+    </div>
+    <div id="board"></div>
+    <div class="hud-buttons">
+      <button id="btn-mute" class="btn" type="button">SFX: ON</button>
+      <button id="btn-next" hidden class="btn" type="button">NEXT FRAME</button>
+      <button id="btn-reset" class="btn" type="button">RESET</button>
+    </div>
+  </div>
+
+  <!-- Power Gauge -->
+  <div id="power-bar-wrap">
+    <div class="power-label" id="power-text">POWER 0%</div>
+    <div class="power-track">
+      <div id="power-fill"></div>
+    </div>
+  </div>
+
+  <!-- Callout Banner -->
+  <div id="banner">
+    <div id="banner-main">STRIKE!</div>
+    <div id="banner-sub">10 / 10 PINS</div>
+  </div>
+
+  <!-- WebGL Unsupported Fallback -->
+  <div id="fallback-msg">
+    <div class="fallback-box">
+      <h2>WebGL Unavailable</h2>
+      <p id="fallback-text">お使いの端末・ブラウザでは3D描画（WebGL）が利用できません。最新のSafariまたはChromeでお試しください。</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function showFallback(msg) {
+        var el = document.getElementById("fallback-msg");
+        var txt = document.getElementById("fallback-text");
+        if (txt && msg) txt.textContent = msg;
+        if (el) el.classList.add("show");
+      }
+
+      if (typeof window.THREE === "undefined") {
+        showFallback("Three.jsライブラリの読み込みに失敗しました。通信環境をご確認のうえ再読み込みしてください。");
+        return;
+      }
+
+      /* ============================================================
+         1. WEB AUDIO SYNTHESIZER (Safe Mobile Audio Unlock)
+      ============================================================ */
+      var AudioEngine = {
+        ctx: null,
+        muted: false,
+        unlock: function () {
+          try {
+            if (!this.ctx) {
+              var AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === "suspended") {
+              this.ctx.resume().catch(function () {});
+            }
+          } catch (err) {}
+        },
+        toggleMute: function () {
+          this.muted = !this.muted;
+          return this.muted;
+        },
+        makeDistortion: function (amount) {
+          var n = 22050;
+          var curve = new Float32Array(n);
+          var deg = Math.PI / 180;
+          for (var i = 0; i < n; i++) {
+            var x = (i * 2) / n - 1;
+            curve[i] = ((3 + amount) * x * 20 * deg) / (Math.PI + amount * Math.abs(x));
+          }
+          return curve;
+        },
+        playSmash: function (power) {
+          if (this.muted) return;
+          try {
+            this.unlock();
+            if (!this.ctx) return;
+            var now = this.ctx.currentTime;
+            var p = Math.max(0.45, Math.min(1.25, power));
+
+            // Sub stage thud
+            var sub = this.ctx.createOscillator();
+            var subG = this.ctx.createGain();
+            sub.type = "triangle";
+            sub.frequency.setValueAtTime(125, now);
+            sub.frequency.exponentialRampToValueAtTime(28, now + 0.36);
+            subG.gain.setValueAtTime(0.95 * p, now);
+            subG.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            sub.connect(subG).connect(this.ctx.destination);
+            sub.start(now);
+            sub.stop(now + 0.48);
+
+            // Distorted punk bass crash
+            var shaper = this.ctx.createWaveShaper();
+            shaper.curve = this.makeDistortion(110);
+            var master = this.ctx.createGain();
+            master.gain.setValueAtTime(0.26 * p, now);
+            master.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+            shaper.connect(master).connect(this.ctx.destination);
+
+            var freqs = [41.2, 82.4, 123.5, 164.8];
+            for (var i = 0; i < freqs.length; i++) {
+              var osc = this.ctx.createOscillator();
+              osc.type = i % 2 === 0 ? "sawtooth" : "square";
+              osc.frequency.setValueAtTime(freqs[i], now);
+              osc.frequency.exponentialRampToValueAtTime(freqs[i] * 0.8, now + 0.72);
+              var g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.3, now);
+              g.gain.exponentialRampToValueAtTime(0.001, now + 0.82);
+              osc.connect(g).connect(shaper);
+              osc.start(now);
+              osc.stop(now + 0.85);
+            }
+
+            // Wood crack noise
+            var bufLen = Math.floor(this.ctx.sampleRate * 0.2);
+            var buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+            var ch = buf.getChannelData(0);
+            for (var j = 0; j < bufLen; j++) {
+              ch[j] = (Math.random() * 2 - 1) * Math.exp(-j / (this.ctx.sampleRate * 0.04));
+            }
+            var noise = this.ctx.createBufferSource();
+            noise.buffer = buf;
+            var filter = this.ctx.createBiquadFilter();
+            filter.type = "bandpass";
+            filter.frequency.setValueAtTime(1020, now);
+            var nG = this.ctx.createGain();
+            nG.gain.setValueAtTime(0.65 * p, now);
+            nG.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            noise.connect(filter).connect(nG).connect(this.ctx.destination);
+            noise.start(now);
+          } catch (err) {}
+        },
+        playPinHit: function (strength) {
+          if (this.muted || !this.ctx) return;
+          try {
+            var now = this.ctx.currentTime;
+            var osc = this.ctx.createOscillator();
+            var g = this.ctx.createGain();
+            osc.type = "triangle";
+            var pitch = 700 + Math.random() * 700;
+            osc.frequency.setValueAtTime(pitch, now);
+            osc.frequency.exponentialRampToValueAtTime(pitch * 0.5, now + 0.07);
+            g.gain.setValueAtTime(Math.min(0.24, Math.max(0.04, strength * 0.18)), now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+            osc.connect(g).connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.08);
+          } catch (err) {}
+        },
+        playStrike: function () {
+          if (this.muted || !this.ctx) return;
+          try {
+            var now = this.ctx.currentTime;
+            var notes = [164.8, 207.6, 246.9, 329.6];
+            for (var i = 0; i < notes.length; i++) {
+              var osc = this.ctx.createOscillator();
+              var g = this.ctx.createGain();
+              osc.type = "sawtooth";
+              osc.frequency.setValueAtTime(notes[i], now + i * 0.045);
+              g.gain.setValueAtTime(0.11, now + i * 0.045);
+              g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.5);
+              osc.connect(g).connect(this.ctx.destination);
+              osc.start(now + i * 0.045);
+              osc.stop(now + i * 0.045 + 0.52);
+            }
+          } catch (err) {}
+        }
+      };
+
+      /* ============================================================
+         2. PROCEDURAL 35MM FILM GRAIN OVERLAY
+      ============================================================ */
+      var grainCanvas = document.getElementById("grain-canvas");
+      var grainCtx = grainCanvas.getContext("2d");
+
+      function resizeGrain() {
+        grainCanvas.width = Math.max(180, Math.floor(window.innerWidth / 4));
+        grainCanvas.height = Math.max(120, Math.floor(window.innerHeight / 4));
+      }
+      resizeGrain();
+
+      var grainTick = 0;
+      function updateGrain() {
+        grainTick++;
+        if (grainTick % 4 !== 0) return;
+        var w = grainCanvas.width;
+        var h = grainCanvas.height;
+        var img = grainCtx.createImageData(w, h);
+        var data = img.data;
+        for (var i = 0; i < data.length; i += 4) {
+          var v = Math.random() * 255;
+          data[i] = v;
+          data[i + 1] = v;
+          data[i + 2] = v;
+          data[i + 3] = 255;
+        }
+        grainCtx.putImageData(img, 0, 0);
+      }
+
+      /* ============================================================
+         3. SAFE WEBGL RENDERER INIT (with antialias:false fallback)
+      ============================================================ */
+      var canvas = document.getElementById("game-canvas");
+      var renderer = null;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: "high-performance" });
+      } catch (e1) {
+        try {
+          renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false });
+        } catch (e2) {
+          showFallback("WebGLの初期化に失敗しました。他のタブを閉じるか、ブラウザを再起動してください。");
+          return;
+        }
+      }
+
+      var stageFrame = document.getElementById("stage-frame");
+      function getStageSize() {
+        return Math.max(1, Math.floor(Math.min(window.innerWidth, window.innerHeight)));
+      }
+      var stageSize = getStageSize();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(stageSize, stageSize);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      var scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0c0c0c);
+      scene.fog = new THREE.FogExp2(0x161616, 0.062);
+
+      var camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+      var baseCamPos = new THREE.Vector3(0, 1.65, 6.4);
+      var baseCamLook = new THREE.Vector3(0, 0.85, 0.0);
+
+      // Closer 1:1 framing inside #stage-frame (centered on bassist)
+      function updateCameraFraming() {
+        camera.aspect = 1.0;
+        camera.fov = 44;
+        baseCamPos.set(0, 2.35, 5.25);
+        baseCamLook.set(0, 0.62, -0.45);
+        camera.position.copy(baseCamPos);
+        camera.lookAt(baseCamLook);
+        camera.updateProjectionMatrix();
+      }
+      updateCameraFraming();
+
+      /* ============================================================
+         4. DRAMATIC LIGHTING & STAGE
+      ============================================================ */
+      scene.add(new THREE.AmbientLight(0x3f3f3f, 0.72));
+
+      var rimSpot = new THREE.SpotLight(0xffffff, 4.8, 30, Math.PI * 0.36, 0.45, 1.0);
+      rimSpot.position.set(-2.4, 7.6, -2.5);
+      rimSpot.target.position.set(0.0, 0.0, 0.4);
+      rimSpot.castShadow = true;
+      rimSpot.shadow.mapSize.set(1024, 1024);
+      scene.add(rimSpot);
+      scene.add(rimSpot.target);
+
+      var impactSpot = new THREE.SpotLight(0xffffff, 3.6, 22, Math.PI * 0.32, 0.55, 1.0);
+      impactSpot.position.set(1.25, 6.4, 2.5);
+      impactSpot.target.position.set(0.0, 0.0, 0.25);
+      scene.add(impactSpot);
+      scene.add(impactSpot.target);
+
+      var frontFill = new THREE.DirectionalLight(0xe5e5e5, 0.9);
+      frontFill.position.set(2.0, 3.8, 6.5);
+      scene.add(frontFill);
+
+      // Bowling alley lane wood texture (vertical planks running front-to-back)
+      function createStageFloorTexture() {
+        var c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 512;
+        var ctx = c.getContext("2d");
+        ctx.fillStyle = "#2b2b2b";
+        ctx.fillRect(0, 0, 512, 512);
+        var boards = 32;
+        var bw = 512 / boards;
+        for (var i = 0; i < boards; i++) {
+          var shade = 38 + Math.floor(Math.random() * 24);
+          ctx.fillStyle = "rgb(" + shade + "," + shade + "," + shade + ")";
+          ctx.fillRect(i * bw, 0, bw - 1, 512);
+          ctx.fillStyle = "#161616";
+          ctx.fillRect((i + 1) * bw - 1, 0, 1, 512);
+        }
+        // Subtle glossy lane sheen lines
+        ctx.fillStyle = "rgba(255,255,255,0.06)";
+        for (var s = 0; s < 10; s++) {
+          ctx.fillRect(Math.random() * 512, 0, 2 + Math.random() * 4, 512);
+        }
+        var tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 3);
+        return tex;
+      }
+
+      var stageFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(36, 26),
+        new THREE.MeshStandardMaterial({ map: createStageFloorTexture(), roughness: 0.42, metalness: 0.14 })
+      );
+      stageFloor.rotation.x = -Math.PI / 2;
+      stageFloor.receiveShadow = true;
+      scene.add(stageFloor);
+
+      // Center bowling lane surface (slightly brighter polished wood)
+      var laneWidth = 3.2;
+      var laneMat = new THREE.MeshStandardMaterial({
+        map: createStageFloorTexture(),
+        color: 0xd0d0d0,
+        roughness: 0.28,
+        metalness: 0.18
+      });
+      var mainLane = new THREE.Mesh(new THREE.PlaneGeometry(laneWidth, 16), laneMat);
+      mainLane.rotation.x = -Math.PI / 2;
+      mainLane.position.set(0, 0.004, -1.5);
+      mainLane.receiveShadow = true;
+      scene.add(mainLane);
+
+      // Left & right gutters
+      var gutterMat = new THREE.MeshStandardMaterial({ color: 0x0d0d0d, roughness: 0.65, metalness: 0.25 });
+      var gutterGeo = new THREE.BoxGeometry(0.32, 0.05, 16);
+      [-1, 1].forEach(function (side) {
+        var g = new THREE.Mesh(gutterGeo, gutterMat);
+        g.position.set(side * (laneWidth / 2 + 0.16), -0.015, -1.5);
+        scene.add(g);
+        // Lane divider / cap strip
+        var rail = new THREE.Mesh(
+          new THREE.BoxGeometry(0.18, 0.08, 16),
+          new THREE.MeshStandardMaterial({ color: 0x262626, roughness: 0.4, metalness: 0.3 })
+        );
+        rail.position.set(side * (laneWidth / 2 + 0.41), 0.04, -1.5);
+        rail.receiveShadow = true;
+        scene.add(rail);
+      });
+
+      // Lane arrows (aiming chevrons)
+      var arrowMat = new THREE.MeshBasicMaterial({ color: 0x161616, side: THREE.DoubleSide });
+      for (var ai = -2; ai <= 2; ai++) {
+        var arrow = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 3), arrowMat);
+        arrow.rotation.x = Math.PI / 2;
+        arrow.position.set(ai * 0.42, 0.009, -0.35 - Math.abs(ai) * 0.18);
+        scene.add(arrow);
+      }
+
+      // Approach foul line
+      var foulLine = new THREE.Mesh(
+        new THREE.PlaneGeometry(laneWidth, 0.08),
+        new THREE.MeshBasicMaterial({ color: 0x111111 })
+      );
+      foulLine.rotation.x = -Math.PI / 2;
+      foulLine.position.set(0, 0.009, -2.6);
+      scene.add(foulLine);
+
+      // Blown-out spotlight pool
+      function createSpotlightPoolTexture() {
+        var c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 512;
+        var ctx = c.getContext("2d");
+        var g = ctx.createRadialGradient(256, 256, 12, 256, 256, 245);
+        g.addColorStop(0, "rgba(255,255,255,0.88)");
+        g.addColorStop(0.55, "rgba(220,220,220,0.36)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 512, 512);
+        return new THREE.CanvasTexture(c);
+      }
+
+      var spotPool = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.6, 4.4),
+        new THREE.MeshBasicMaterial({ map: createSpotlightPoolTexture(), transparent: true, opacity: 0.55, depthWrite: false })
+      );
+      spotPool.rotation.x = -Math.PI / 2;
+      spotPool.position.set(0, 0.008, -1.8);
+      scene.add(spotPool);
+
+      // Bowling Alley Background: Pinsetter Masking Unit & Adjacent Lanes
+      var wallMat = new THREE.MeshStandardMaterial({ color: 0x181818, roughness: 0.85 });
+      var backWall = new THREE.Mesh(new THREE.BoxGeometry(28, 7.5, 0.6), wallMat);
+      backWall.position.set(0, 3.75, -7.8);
+      scene.add(backWall);
+
+      // Masking panels (above the dark pin pit openings)
+      var panelMat = new THREE.MeshStandardMaterial({ color: 0x262626, roughness: 0.55, metalness: 0.15 });
+      var trimMat = new THREE.MeshStandardMaterial({ color: 0xd8d8d8, roughness: 0.35, metalness: 0.4 });
+      var darkPitMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
+
+      for (var li = -2; li <= 2; li++) {
+        var lx = li * 4.2;
+        // Dark pin pit opening
+        var pit = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 1.85), darkPitMat);
+        pit.position.set(lx, 0.92, -7.45);
+        scene.add(pit);
+
+        // White frame trim around the pit
+        var frameTop = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.1, 0.14), trimMat);
+        frameTop.position.set(lx, 1.88, -7.42);
+        scene.add(frameTop);
+
+        // Upper masking unit facade
+        var facade = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.2, 0.3), panelMat);
+        facade.position.set(lx, 3.05, -7.45);
+        scene.add(facade);
+
+        // Subtle glowing lane strip light above each lane
+        var stripLight = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.8, 0.14),
+          new THREE.MeshBasicMaterial({ color: li === 0 ? 0xffffff : 0xaaaaaa })
+        );
+        stripLight.position.set(lx, 2.15, -7.28);
+        scene.add(stripLight);
+
+        // Lane number plate (canvas texture)
+        var lc = document.createElement("canvas");
+        lc.width = 128;
+        lc.height = 64;
+        var lctx = lc.getContext("2d");
+        lctx.fillStyle = "#111111";
+        lctx.fillRect(0, 0, 128, 64);
+        lctx.strokeStyle = "#ffffff";
+        lctx.lineWidth = 4;
+        lctx.strokeRect(4, 4, 120, 56);
+        lctx.fillStyle = "#ffffff";
+        lctx.font = "900 34px Arial, sans-serif";
+        lctx.textAlign = "center";
+        lctx.textBaseline = "middle";
+        lctx.fillText(String(li + 3), 64, 34);
+        var ltex = new THREE.CanvasTexture(lc);
+        var sign = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.95, 0.48),
+          new THREE.MeshBasicMaterial({ map: ltex })
+        );
+        sign.position.set(lx, 3.25, -7.28);
+        scene.add(sign);
+      }
+
+      // Ceiling fluorescent light bars running along the alley
+      for (var cz = -1.5; cz >= -6.5; cz -= 2.4) {
+        var bar = new THREE.Mesh(
+          new THREE.BoxGeometry(14, 0.08, 0.18),
+          new THREE.MeshBasicMaterial({ color: 0xeaeaea })
+        );
+        bar.position.set(0, 5.2, cz);
+        scene.add(bar);
+      }
+
+      /* ============================================================
+         5. ARTICULATED 3D PUNK BASSIST + PRECISION BASS GUITAR
+      ============================================================ */
+      var bassist = new THREE.Group();
+      bassist.position.set(0, 0, -1.8);
+      scene.add(bassist);
+
+      var clothMat = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.8 });
+      var skinMat = new THREE.MeshStandardMaterial({ color: 0x9c9c9c, roughness: 0.6 });
+      var bootMat = new THREE.MeshStandardMaterial({ color: 0x0e0e0e, roughness: 0.35, metalness: 0.3 });
+      var bassWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.25, metalness: 0.15 });
+      var bassDarkMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.45 });
+      var chromeMat = new THREE.MeshStandardMaterial({ color: 0xd8d8d8, roughness: 0.2, metalness: 0.88 });
+
+      function limb(rTop, rBot, len, mat) {
+        return new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 12), mat);
+      }
+
+      var pelvis = new THREE.Group();
+      pelvis.position.set(0, 1.05, 0);
+      bassist.add(pelvis);
+
+      var leftLeg = limb(0.16, 0.12, 1.56, clothMat);
+      leftLeg.position.set(-0.62, -0.46, -0.04);
+      leftLeg.rotation.z = -0.82;
+      leftLeg.castShadow = true;
+      pelvis.add(leftLeg);
+
+      var leftBoot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.46), bootMat);
+      leftBoot.position.set(-1.24, -0.96, 0.05);
+      leftBoot.rotation.y = 0.28;
+      leftBoot.castShadow = true;
+      pelvis.add(leftBoot);
+
+      var rightLeg = limb(0.17, 0.12, 1.38, clothMat);
+      rightLeg.position.set(0.58, -0.48, 0.15);
+      rightLeg.rotation.z = 0.56;
+      rightLeg.rotation.x = -0.22;
+      rightLeg.castShadow = true;
+      pelvis.add(rightLeg);
+
+      var rightBoot = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.2, 0.48), bootMat);
+      rightBoot.position.set(1.04, -0.96, 0.32);
+      rightBoot.rotation.y = -0.2;
+      rightBoot.castShadow = true;
+      pelvis.add(rightBoot);
+
+      var torsoPivot = new THREE.Group();
+      torsoPivot.position.set(0, 0.08, 0.05);
+      pelvis.add(torsoPivot);
+
+      var torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.88, 0.42), clothMat);
+      torso.position.set(0.18, 0.38, 0.28);
+      torso.rotation.x = 0.92;
+      torso.rotation.z = -0.28;
+      torso.castShadow = true;
+      torsoPivot.add(torso);
+
+      var headGroup = new THREE.Group();
+      headGroup.position.set(0.32, 0.58, 0.72);
+      torsoPivot.add(headGroup);
+
+      var head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 14), skinMat);
+      head.castShadow = true;
+      headGroup.add(head);
+
+      var hairMat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.95 });
+      var hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), hairMat);
+      hairCap.position.set(-0.02, 0.06, -0.04);
+      hairCap.scale.set(1.05, 0.92, 1.15);
+      headGroup.add(hairCap);
+
+      for (var s = 0; s < 7; s++) {
+        var spike = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 6), hairMat);
+        var ang = (s / 7) * Math.PI * 2;
+        spike.position.set(Math.cos(ang) * 0.15, 0.17, Math.sin(ang) * 0.15);
+        spike.rotation.z = -Math.cos(ang) * 0.55;
+        spike.rotation.x = Math.sin(ang) * 0.55;
+        headGroup.add(spike);
+      }
+
+      var swingPivot = new THREE.Group();
+      swingPivot.position.set(0.42, 0.55, 0.45);
+      swingPivot.rotation.z = 0.24;
+      torsoPivot.add(swingPivot);
+
+      var leftArm = limb(0.085, 0.07, 0.92, skinMat);
+      leftArm.position.set(0.18, -0.25, 0.25);
+      leftArm.rotation.z = -0.68;
+      leftArm.rotation.x = 0.55;
+      leftArm.castShadow = true;
+      swingPivot.add(leftArm);
+
+      var rightArm = limb(0.09, 0.075, 0.85, skinMat);
+      rightArm.position.set(0.38, -0.18, 0.05);
+      rightArm.rotation.z = -0.35;
+      rightArm.rotation.x = 0.42;
+      rightArm.castShadow = true;
+      swingPivot.add(rightArm);
+
+      // Precision Bass Guitar (swung down so the body slams onto the floor)
+      var bassGroup = new THREE.Group();
+      bassGroup.position.set(0.68, -0.05, 0.25);
+      bassGroup.rotation.z = -0.22;
+      swingPivot.add(bassGroup);
+
+      var bassBody = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.09), bassWhiteMat);
+      bassBody.position.set(0, 0.95, 0);
+      bassBody.castShadow = true;
+      bassGroup.add(bassBody);
+
+      var pickguard = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 0.1), bassDarkMat);
+      pickguard.position.set(-0.04, 0.92, 0.01);
+      bassGroup.add(pickguard);
+
+      var neck = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.35, 0.055), bassWhiteMat);
+      neck.position.set(0, 0.12, 0);
+      neck.castShadow = true;
+      bassGroup.add(neck);
+
+      var fretboard = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.28, 0.06), bassDarkMat);
+      fretboard.position.set(0, 0.14, 0.005);
+      bassGroup.add(fretboard);
+
+      var headstock = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.34, 0.05), bassWhiteMat);
+      headstock.position.set(0.02, -0.68, 0);
+      headstock.castShadow = true;
+      bassGroup.add(headstock);
+
+      for (var pIdx = 0; pIdx < 4; pIdx++) {
+        var peg = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.1, 8), chromeMat);
+        peg.rotation.z = Math.PI / 2;
+        peg.position.set(0.13, -0.58 - pIdx * 0.075, 0);
+        bassGroup.add(peg);
+      }
+
+      var cablePoints = [];
+      for (var cIdx = 0; cIdx < 24; cIdx++) {
+        var t = cIdx / 23;
+        cablePoints.push(new THREE.Vector3(0.27 + Math.sin(t * 20) * 0.08, 1.0 - t * 1.85, Math.cos(t * 20) * 0.08));
+      }
+      var cableMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePoints), 32, 0.018, 6, false),
+        bassDarkMat
+      );
+      bassGroup.add(cableMesh);
+
+      /* ============================================================
+         6. TEN BOWLING PINS
+      ============================================================ */
+      var pinProfile = [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(0.09, 0.0),
+        new THREE.Vector2(0.14, 0.18),
+        new THREE.Vector2(0.145, 0.34),
+        new THREE.Vector2(0.095, 0.52),
+        new THREE.Vector2(0.068, 0.65),
+        new THREE.Vector2(0.095, 0.78),
+        new THREE.Vector2(0.085, 0.88),
+        new THREE.Vector2(0.0, 0.91)
+      ];
+      var pinGeo = new THREE.LatheGeometry(pinProfile, 14);
+      var pinWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.22, metalness: 0.05 });
+      var pinStripeMat = new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.35 });
+
+      var pinCoords = [[0,0.5],[-0.24,0.92],[0.24,0.92],[-0.48,1.34],[0,1.34],[0.48,1.34],[-0.72,1.76],[-0.24,1.76],[0.24,1.76],[0.72,1.76]];
+
+      var pins = [];
+
+      function buildPinMesh() {
+        var g = new THREE.Group();
+        var body = new THREE.Mesh(pinGeo, pinWhiteMat);
+        body.castShadow = true;
+        body.receiveShadow = true;
+        g.add(body);
+        var s1 = new THREE.Mesh(new THREE.TorusGeometry(0.073, 0.011, 8, 14), pinStripeMat);
+        s1.rotation.x = Math.PI / 2;
+        s1.position.y = 0.62;
+        g.add(s1);
+        var s2 = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.011, 8, 14), pinStripeMat);
+        s2.rotation.x = Math.PI / 2;
+        s2.position.y = 0.69;
+        g.add(s2);
+        return g;
+      }
+
+      function setupPins() {
+        for (var i = 0; i < pins.length; i++) scene.remove(pins[i].mesh);
+        pins.length = 0;
+        for (var j = 0; j < pinCoords.length; j++) {
+          var pt = pinCoords[j];
+          var mesh = buildPinMesh();
+          mesh.position.set(pt[0], 0, pt[1]);
+          scene.add(mesh);
+          pins.push({
+            mesh: mesh,
+            homePos: new THREE.Vector3(pt[0], 0, pt[1]),
+            pos: new THREE.Vector3(pt[0], 0, pt[1]),
+            vel: new THREE.Vector3(0, 0, 0),
+            rot: new THREE.Euler(0, 0, 0),
+            angVel: new THREE.Vector3(0, 0, 0),
+            fallen: false
+          });
+        }
+      }
+      setupPins();
+
+      /* ============================================================
+         7. SHOCKWAVE RINGS & DEBRIS PARTICLES
+      ============================================================ */
+      var shockwaves = [];
+      var debris = [];
+
+      function spawnImpactFX(x, z, power) {
+        for (var i = 0; i < 3; i++) {
+          var ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.18, 0.34, 36),
+            new THREE.MeshBasicMaterial({
+              color: 0xffffff,
+              side: THREE.DoubleSide,
+              transparent: true,
+              opacity: 0.92 - i * 0.22,
+              depthWrite: false
+            })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(x, 0.03 + i * 0.015, z);
+          scene.add(ring);
+          shockwaves.push({
+            mesh: ring,
+            scale: 0.3,
+            speed: (5.2 + i * 2.1) * (0.7 + power * 0.55),
+            life: 1.0,
+            decay: 1.3 + i * 0.22
+          });
+        }
+
+        var count = Math.floor(22 + power * 20);
+        for (var k = 0; k < count; k++) {
+          var isWood = k % 2 === 0;
+          var m = new THREE.Mesh(
+            isWood ? new THREE.BoxGeometry(0.04, 0.03, 0.18 + Math.random() * 0.12) : new THREE.SphereGeometry(0.045, 6, 6),
+            new THREE.MeshBasicMaterial({ color: isWood ? 0x181818 : 0xf0f0f0, transparent: true, opacity: 0.9 })
+          );
+          m.position.set(x, 0.08, z);
+          var ang = Math.random() * Math.PI * 2;
+          var spd = (1.6 + Math.random() * 5.0) * (0.65 + power * 0.55);
+          scene.add(m);
+          debris.push({
+            mesh: m,
+            vel: new THREE.Vector3(Math.cos(ang) * spd, 2.0 + Math.random() * 4.0 * power, Math.sin(ang) * spd),
+            angVel: new THREE.Vector3(Math.random() * 14, Math.random() * 14, Math.random() * 14),
+            life: 1.0
+          });
+        }
+      }
+
+      /* ============================================================
+         8. GAME STATE & MOBILE-FIRST TOUCH + POINTER CONTROLS
+      ============================================================ */
+      var state = {
+        phase: "idle", // idle | windup | swing | settling
+        frame: 1,
+        strikes: 0,
+        lastKnocked: 0,
+        windup: 0,
+        swingT: 0,
+        power: 0.92,
+        hitstop: 0,
+        shakeTime: 0,
+        shakeAmp: 0,
+        settleTimer: 0
+      };
+
+      var elFrame = document.getElementById("hud-frame");
+      var elPins = document.getElementById("hud-pins");
+      var elStrikes = document.getElementById("hud-strikes");
+      var elBanner = document.getElementById("banner");
+      var elBannerMain = document.getElementById("banner-main");
+      var elBannerSub = document.getElementById("banner-sub");
+      var elFlash = document.getElementById("impact-flash");
+      var elPowerWrap = document.getElementById("power-bar-wrap");
+      var elPowerFill = document.getElementById("power-fill");
+      var elPowerText = document.getElementById("power-text");
+
+      var btnNext = document.getElementById("btn-next");
+      var btnReset = document.getElementById("btn-reset");
+      var btnMute = document.getElementById("btn-mute");
+
+      var bannerTimer = null;
+      function showBanner(main, sub) {
+        elBannerMain.textContent = main;
+        elBannerSub.textContent = sub;
+        elBanner.classList.add("show");
+        if (bannerTimer) clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(function () {
+          elBanner.classList.remove("show");
+        }, 2100);
+      }
+
+      var rolls = [], marks = [], fi = 0, inFrame = [], fresh = true, over = false, aim = 0;
+      function totals() {
+        var out = [], i = 0, sum = 0;
+        for (var f = 0; f < 10; f++) {
+          var r0 = rolls[i], r1 = rolls[i+1], r2 = rolls[i+2];
+          if (r0 === undefined) break;
+          var st = r0 === 10;
+          if (st) {
+            if (r1 === undefined || r2 === undefined) break;
+            sum += 10 + r1 + r2;
+            out.push(sum);
+            i += 1;
+          } else {
+            if (r1 === undefined) break;
+            var sp = r0 + r1 === 10;
+            if (sp) {
+              if (r2 === undefined) break;
+              sum += 10 + r2;
+            } else {
+              sum += r0 + r1;
+            }
+            out.push(sum);
+            i += 2;
+          }
+        }
+        return out;
+      }
+      function updateHUD() {
+        var t = totals(), h = "";
+        for (var i = 0; i < 10; i++) {
+          var isAct = (i === fi && !over);
+          var mStr = (marks[i] || []).join("") || "&nbsp;";
+          var tStr = (t[i] === undefined) ? "&nbsp;" : String(t[i]);
+          h += '<div class="board-cell' + (isAct ? ' active' : '') + '">' +
+            '<div class="board-f">' + (i + 1) + '</div>' +
+            '<div class="board-m">' + mStr + '</div>' +
+            '<div class="board-t">' + tStr + '</div>' +
+          '</div>';
+        }
+        document.getElementById("board").innerHTML = h;
+        elFrame.textContent = String(fi + 1);
+        elPins.textContent = state.lastKnocked + "/10";
+        elStrikes.textContent = String(state.strikes);
+      }
+      function record() {
+        var down = pins.filter(function (p) { return p.fallen; }).length;
+        var all = down === pins.length, strike = all && fresh;
+        rolls.push(down); inFrame.push(down); state.lastKnocked = down;
+        (marks[fi] = marks[fi] || []).push(strike ? "X" : all ? "/" : down || "-");
+        fresh = false;
+        if (strike) { state.strikes++; AudioEngine.playStrike(); }
+        var next = fi < 9 && (strike || inFrame.length === 2);
+        if (fi === 9) over = inFrame.length === 3 || (inFrame.length === 2 && inFrame[0] + inFrame[1] < 10);
+        if (next) fi++;
+        showBanner(strike ? "Joe Strike!" : all ? "Rock the Spare!" : down + " PINS", over ? "TOTAL " + totals()[9] : "");
+        updateHUD();
+        state.phase = "wait";
+        setTimeout(function () {
+          if (over) return;
+          if (next || all) {
+            if (next) inFrame = [];
+            setupPins();
+            fresh = true;
+          } else {
+            for (var i = pins.length - 1; i >= 0; i--) {
+              if (pins[i].fallen) {
+                scene.remove(pins[i].mesh);
+                pins.splice(i, 1);
+              } else {
+                var rem = pins[i];
+                rem.vel.set(0, 0, 0);
+                rem.angVel.set(0, 0, 0);
+                rem.rot.set(0, 0, 0);
+                rem.mesh.position.copy(rem.pos);
+                rem.mesh.rotation.copy(rem.rot);
+              }
+            }
+          }
+          state.phase = "idle";
+          state.windup = 0;
+        }, 900);
+      }
+      function triggerSmash(power) {
+        if (state.phase !== "idle" && state.phase !== "windup") return;
+        AudioEngine.unlock();
+        state.power = Math.max(0.5, Math.min(1.0, power));
+        state.phase = "swing";
+        state.swingT = 0;
+        elPowerWrap.classList.remove("active");
+      }
+      function nextFrame() {}
+      function resetGame() {
+        if (state.phase !== "idle" && !over) return;
+        rolls = []; marks = []; fi = 0; inFrame = []; fresh = true; over = false;
+        state.strikes = 0; state.lastKnocked = 0; state.phase = "idle"; state.windup = 0;
+        elBanner.classList.remove("show");
+        setupPins(); updateHUD();
+      }
+      function setAim(e) {
+        if (e.target.closest("button") || (state.phase !== "idle" && state.phase !== "windup")) return;
+        aim = Math.max(-1.05, Math.min(1.05, (e.clientX / window.innerWidth - 0.5) * 2));
+        bassist.position.x = aim;
+        spotPool.position.x = aim;
+      }
+      window.addEventListener("pointerdown", setAim);
+      window.addEventListener("pointermove", function (e) { if (e.buttons) setAim(e); });
+      updateHUD();
+
+      btnNext.addEventListener("click", function (e) {
+        e.stopPropagation();
+        nextFrame();
+      });
+
+      btnReset.addEventListener("click", function (e) {
+        e.stopPropagation();
+        resetGame();
+      });
+
+      btnMute.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var muted = AudioEngine.toggleMute();
+        btnMute.textContent = muted ? "SFX: OFF" : "SFX: ON";
+        btnMute.classList.toggle("btn-muted", muted);
+      });
+
+      // Spacebar support for desktop
+      window.addEventListener("keydown", function (e) {
+        if (e.code === "Space") {
+          e.preventDefault();
+          if (state.phase === "idle") triggerSmash(0.65 + Math.random() * 0.35);
+          else if (state.phase === "settling" && state.settleTimer < 1.2) nextFrame();
+        }
+      });
+
+      // Unified Pointer + Touch Swipe Handlers (with passive:false preventDefault)
+      var dragging = false;
+      var startY = 0;
+      var startTime = 0;
+
+      function isButton(target) {
+        return target && target.closest && target.closest("button");
+      }
+
+      function startGesture(clientY, target) {
+        if (isButton(target)) return;
+        AudioEngine.unlock();
+        if (state.phase !== "idle") return;
+        dragging = true;
+        startY = clientY;
+        startTime = performance.now();
+        state.phase = "windup";
+        state.windup = 0.28;
+        elPowerWrap.classList.add("active");
+        elPowerFill.style.width = "28%";
+        elPowerText.textContent = "POWER 28%";
+      }
+
+      function moveGesture(clientY) {
+        if (!dragging || state.phase !== "windup") return;
+        var dy = clientY - startY;
+        var pct = Math.max(0.25, Math.min(1.0, 0.28 + Math.abs(dy) / 140));
+        state.windup = pct;
+        var pctInt = Math.round(pct * 100);
+        elPowerFill.style.width = pctInt + "%";
+        elPowerText.textContent = "POWER " + pctInt + "%";
+
+        // Quick downward swipe triggers smash immediately
+        if (dy > 48) {
+          var dt = Math.max(40, performance.now() - startTime);
+          var velBoost = Math.min(0.42, (dy / dt) * 0.28);
+          dragging = false;
+          triggerSmash(Math.min(1.0, pct + velBoost));
+        }
+      }
+
+      function endGesture(clientY) {
+        if (!dragging) return;
+        dragging = false;
+        elPowerWrap.classList.remove("active");
+        if (state.phase === "windup") {
+          var dy = clientY - startY;
+          triggerSmash(dy > 15 ? Math.max(0.75, state.windup) : 0.85);
+        }
+      }
+
+      // Pointer Events
+      window.addEventListener("pointerdown", function (e) {
+        startGesture(e.clientY, e.target);
+      });
+      window.addEventListener("pointermove", function (e) {
+        moveGesture(e.clientY);
+      });
+      window.addEventListener("pointerup", function (e) {
+        endGesture(e.clientY);
+      });
+      window.addEventListener("pointercancel", function (e) {
+        endGesture(e.clientY || startY);
+      });
+
+      // Fallback Touch Events for older iOS Safari / Android WebViews
+      canvas.addEventListener("touchstart", function (e) {
+        if (e.touches && e.touches[0]) {
+          e.preventDefault();
+          startGesture(e.touches[0].clientY, e.target);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener("touchmove", function (e) {
+        if (e.touches && e.touches[0]) {
+          e.preventDefault();
+          moveGesture(e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener("touchend", function (e) {
+        e.preventDefault();
+        var y = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : startY;
+        endGesture(y);
+      }, { passive: false });
+
+      function executeImpact() {
+        // Compute actual world position of the bass body so FX & shockwave match the floor hit
+        bassBody.updateWorldMatrix(true, false);
+        var hitPos = new THREE.Vector3();
+        bassBody.getWorldPosition(hitPos);
+        var impactX = hitPos.x;
+        var impactZ = hitPos.z;
+        var pwr = state.power;
+
+        state.hitstop = 0.06;
+        state.shakeTime = 0.65;
+        state.shakeAmp = 0.72 * (0.75 + pwr * 0.65);
+
+        elFlash.style.opacity = "0.9";
+        setTimeout(function () { elFlash.style.opacity = "0"; }, 75);
+        AudioEngine.playSmash(pwr);
+        spawnImpactFX(impactX, impactZ, pwr);
+
+        for (var i = 0; i < pins.length; i++) {
+          var pin = pins[i];
+          var dx = pin.pos.x - impactX;
+          var dz = pin.pos.z - impactZ;
+          var dist = Math.hypot(dx, dz);
+          var nx = dist > 0.01 ? dx / dist : 1;
+          var nz = dist > 0.01 ? dz / dist : 0;
+
+          // Ground-smash shockwave physics: pins hop slightly in place and tip over realistically
+          var reach = Math.hypot((pin.pos.x - impactX) * 1.35, (dz - 2.3) * 0.55);
+          var force = pwr * 1.35 - reach * 0.58 + (Math.random() - 0.5) * 0.28;
+          if (force < 0.42) continue;
+          force = Math.min(1.6, force);
+
+          // Small horizontal drift away from the smash point (no flying off-screen)
+          pin.vel.x += (nx * 0.65 + (Math.random() - 0.5) * 0.25) * force * 1.0;
+          pin.vel.z += (Math.max(0.25, nz) * 0.6 + 0.25) * force * 1.05;
+          // Noticeable vertical bounce from the floor impact
+          pin.vel.y += 2.35 + force * 1.95 + Math.random() * 0.65;
+          // Punchier tilting torque so pins bounce and tip flat sideways
+          pin.angVel.x += (Math.random() - 0.3) * 5.8 * force + nz * 2.8 * force;
+          pin.angVel.z -= (nx * 4.0 + (Math.random() - 0.5) * 1.8) * force;
+          pin.angVel.y += (Math.random() - 0.5) * 3.2;
+        }
+
+        state.phase = "settling";
+        state.settleTimer = 1.45;
+      }
+
+      /* ============================================================
+         9. MAIN ANIMATION LOOP
+      ============================================================ */
+      var clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        var rawDt = Math.min(0.05, clock.getDelta());
+        updateGrain();
+
+        if (state.hitstop > 0) {
+          state.hitstop -= rawDt;
+          renderer.render(scene, camera);
+          return;
+        }
+
+        var dt = rawDt;
+
+        // Character pose animation (slams bass body straight onto the floor)
+        if (state.phase === "idle") {
+          var breath = Math.sin(performance.now() * 0.0028) * 0.03;
+          torsoPivot.rotation.x = THREE.MathUtils.lerp(torsoPivot.rotation.x, 0.2 + breath, dt * 6);
+          swingPivot.rotation.x = THREE.MathUtils.lerp(swingPivot.rotation.x, -0.35 + breath, dt * 6);
+        } else if (state.phase === "windup") {
+          torsoPivot.rotation.x = THREE.MathUtils.lerp(torsoPivot.rotation.x, 0.12 - state.windup * 0.55, dt * 12);
+          swingPivot.rotation.x = THREE.MathUtils.lerp(swingPivot.rotation.x, -0.4 - state.windup * 1.45, dt * 12);
+        } else if (state.phase === "swing") {
+          state.swingT += dt * (4.8 + state.power * 2.2);
+          var t = Math.min(1, state.swingT);
+          var ease = t * t * t;
+          torsoPivot.rotation.x = THREE.MathUtils.lerp(-0.42, 0.85, ease);
+          swingPivot.rotation.x = THREE.MathUtils.lerp(-1.65, 1.38, ease);
+          if (t >= 1) executeImpact();
+        } else if (state.phase === "settling") {
+          torsoPivot.rotation.x = THREE.MathUtils.lerp(torsoPivot.rotation.x, 0.82, dt * 5);
+          swingPivot.rotation.x = THREE.MathUtils.lerp(swingPivot.rotation.x, 1.32, dt * 5);
+        }
+
+        // Pin physics
+        for (var i = 0; i < pins.length; i++) {
+          var p = pins[i];
+          if (p.pos.y > 0 || p.vel.y > 0) p.vel.y -= 16.5 * dt;
+          p.pos.addScaledVector(p.vel, dt);
+
+          if (p.pos.y < 0) {
+            p.pos.y = 0;
+            if (Math.abs(p.vel.y) > 0.7) {
+              AudioEngine.playPinHit(Math.abs(p.vel.y) / 6);
+              p.vel.y = -p.vel.y * 0.48;
+            } else {
+              p.vel.y = 0;
+            }
+            if (p.fallen) {
+              p.vel.x *= 0.93;
+              p.vel.z *= 0.93;
+              p.angVel.multiplyScalar(0.91);
+            } else {
+              // Non-fallen pins grip the floor strongly so they wobble in place instead of sliding
+              p.vel.x *= 0.55;
+              p.vel.z *= 0.55;
+              if (Math.abs(p.vel.x) < 0.08) p.vel.x = 0;
+              if (Math.abs(p.vel.z) < 0.08) p.vel.z = 0;
+              p.angVel.multiplyScalar(0.86);
+            }
+          }
+
+          p.rot.x += p.angVel.x * dt;
+          p.rot.y += p.angVel.y * dt;
+          p.rot.z += p.angVel.z * dt;
+
+          // Realistic center-of-gravity tipping & flat resting
+          var tilt = Math.hypot(p.rot.x, p.rot.z);
+          if (!p.fallen) {
+            if (tilt > 0.62) {
+              p.fallen = true;
+            } else if (p.pos.y <= 0.02 && tilt > 0.001) {
+              // Below tipping angle: wobble back upright
+              p.angVel.x += -p.rot.x * 24.0 * dt;
+              p.angVel.z += -p.rot.z * 24.0 * dt;
+              p.angVel.x *= 0.84;
+              p.angVel.z *= 0.84;
+              if (Math.abs(p.rot.x) < 0.02 && Math.abs(p.angVel.x) < 0.2) { p.rot.x = 0; p.angVel.x = 0; }
+              if (Math.abs(p.rot.z) < 0.02 && Math.abs(p.angVel.z) < 0.2) { p.rot.z = 0; p.angVel.z = 0; }
+            }
+          } else {
+            // Once tipping over: gravity pulls it down to lie flat (~1.48 rad) on the floor instead of spinning wildly
+            var targetTilt = 1.48;
+            if (tilt > 0.001) {
+              var ratio = targetTilt / tilt;
+              var tx = p.rot.x * ratio;
+              var tz = p.rot.z * ratio;
+              p.angVel.x += (tx - p.rot.x) * 14.0 * dt;
+              p.angVel.z += (tz - p.rot.z) * 14.0 * dt;
+            }
+            p.angVel.multiplyScalar(0.86);
+            p.vel.x *= 0.88;
+            p.vel.z *= 0.88;
+          }
+
+          p.mesh.position.copy(p.pos);
+          p.mesh.rotation.copy(p.rot);
+        }
+
+        // Pin-to-pin collisions
+        for (var aIdx = 0; aIdx < pins.length; aIdx++) {
+          for (var bIdx = aIdx + 1; bIdx < pins.length; bIdx++) {
+            var a = pins[aIdx];
+            var b = pins[bIdx];
+            var dx = b.pos.x - a.pos.x;
+            var dz = b.pos.z - a.pos.z;
+            var dist = Math.hypot(dx, dz);
+            var minD = 0.28;
+            if (dist < minD && dist > 0.0001) {
+              var nx = dx / dist;
+              var nz = dz / dist;
+              var ov = (minD - dist) * 0.5;
+              a.pos.x -= nx * ov;
+              a.pos.z -= nz * ov;
+              b.pos.x += nx * ov;
+              b.pos.z += nz * ov;
+              var sep = (b.vel.x - a.vel.x) * nx + (b.vel.z - a.vel.z) * nz;
+              if (sep < 0) {
+                var imp = -sep * 0.78;
+                a.vel.x -= nx * imp;
+                a.vel.z -= nz * imp;
+                b.vel.x += nx * imp;
+                b.vel.z += nz * imp;
+                a.angVel.z += nx * imp * 3;
+                b.angVel.z -= nx * imp * 3;
+                if (Math.abs(imp) > 0.4) AudioEngine.playPinHit(Math.abs(imp) / 4);
+              }
+            }
+          }
+        }
+
+        // Shockwave rings
+        for (var swIdx = shockwaves.length - 1; swIdx >= 0; swIdx--) {
+          var sw = shockwaves[swIdx];
+          sw.scale += sw.speed * dt;
+          sw.life -= sw.decay * dt;
+          sw.mesh.scale.set(sw.scale, sw.scale, 1);
+          sw.mesh.material.opacity = Math.max(0, sw.life);
+          if (sw.life <= 0) {
+            scene.remove(sw.mesh);
+            shockwaves.splice(swIdx, 1);
+          }
+        }
+
+        // Debris particles
+        for (var dIdx = debris.length - 1; dIdx >= 0; dIdx--) {
+          var d = debris[dIdx];
+          d.vel.y -= 11.5 * dt;
+          d.mesh.position.addScaledVector(d.vel, dt);
+          d.mesh.rotation.x += d.angVel.x * dt;
+          d.mesh.rotation.y += d.angVel.y * dt;
+          d.life -= dt * 1.15;
+          d.mesh.material.opacity = Math.max(0, d.life);
+          if (d.mesh.position.y < 0.02) {
+            d.mesh.position.y = 0.02;
+            d.vel.y *= -0.35;
+            d.vel.x *= 0.8;
+            d.vel.z *= 0.8;
+          }
+          if (d.life <= 0) {
+            scene.remove(d.mesh);
+            debris.splice(dIdx, 1);
+          }
+        }
+
+        // Evaluate frame score
+        if (state.phase === "settling") {
+          state.settleTimer -= dt;
+          if (state.settleTimer <= 0) record();
+        }
+
+        // Camera & full-screen shake
+        if (state.shakeTime > 0) {
+          state.shakeTime -= dt;
+          var ratio = Math.max(0, state.shakeTime / 0.65);
+          var s = state.shakeAmp * ratio;
+          camera.position.set(
+            baseCamPos.x + (Math.random() - 0.5) * s * 2.2,
+            baseCamPos.y + (Math.random() - 0.5) * s * 2.2,
+            baseCamPos.z + (Math.random() - 0.5) * s * 0.6
+          );
+          var sx = (Math.random() - 0.5) * 32 * ratio;
+          var sy = (Math.random() - 0.5) * 32 * ratio;
+          var sr = (Math.random() - 0.5) * 2.6 * ratio;
+          stageFrame.style.transform = "translate(calc(-50% + " + sx.toFixed(1) + "px), calc(-50% + " + sy.toFixed(1) + "px)) rotate(" + sr.toFixed(2) + "deg)";
+        } else {
+          camera.position.lerp(baseCamPos, dt * 8);
+          if (stageFrame.style.transform) stageFrame.style.transform = "";
+        }
+        camera.lookAt(baseCamLook);
+
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("resize", function () {
+        var sz = getStageSize();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(sz, sz);
+        updateCameraFraming();
+        resizeGrain();
+      });
+
+      updateHUD();
+      animate();
+    })();
+  </script>
+</body>
+</html>
