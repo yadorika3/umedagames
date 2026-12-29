@@ -260,6 +260,24 @@ function keep(me){zoo.push(me);const champ=d=>Math.max(...zoo.filter(z=>z.d===d)
  const drop=()=>{const old=zoo.slice(0,-1),c=old.filter(z=>z.p<champ(z.d)),x=(c.length?c:old).sort((a,b)=>c.length?a.p-b.p:a.d.localeCompare(b.d))[0];zoo.splice(zoo.indexOf(x),1)};
  zoo.forEach(z=>delete z.img);while(zoo.length>16)drop();
  for(;;){try{localStorage.setItem('burero_zoo',JSON.stringify(zoo));return}catch(e){if(zoo.length<2)return;drop()}}}
+// 勝利演出（自分が勝った時だけ）。t=勝利が出てからの秒数、move=false は「揺れ・振動OFF」
+const WINC=['#ffd54a','#ff3b4e','#35e8ff','#ff9ec0','#8fd45a','#fff'];
+// 後ろに敷く後光
+function winRays(c,w,h,t,move){const R_=Math.hypot(w,h),a0=move?t*.35:0;c.save();c.globalAlpha=Math.min(1,t*2);c.translate(w/2,h*.56);
+ for(let i=0;i<16;i++){const a=a0+i*PI/8;c.fillStyle=i%2?'#ffd54a55':'#ff3b4e44';c.beginPath();c.moveTo(0,0);c.arc(0,0,R_,a,a+PI/16);c.fill()}
+ const g=c.createRadialGradient(0,0,0,0,0,w*.75);g.addColorStop(0,'#fff6c0cc');g.addColorStop(1,'#fff6c000');c.fillStyle=g;c.fillRect(-w,-h,w*2,h*2);c.restore()}
+// 手前：紙吹雪と「勝利！」
+function winFront(c,w,h,t,move){
+ if(move)for(let i=0;i<110;i++){const q=t-(i%37)/45;if(q<0)continue;const y=(q*(110+i*53%130)+i*97%60)%(h+40)-20,x=(i*137.5)%w+sin(q*3+i)*18;
+  c.save();c.translate(x,y);c.rotate(q*4+i);c.scale(1,Math.cos(q*7+i));c.fillStyle=WINC[i%6];c.fillRect(-4,-7,8,14);c.restore()}
+ const size=Math.min(72,w*.19,h*.09);c.save();c.font=size+"px 'Dela Gothic One',sans-serif";c.textAlign='center';c.lineJoin='round';
+ [...'勝利！'].forEach((ch,i)=>{const q=Math.min(1,Math.max(0,(t-i*.16)/.28));if(!q)return;const k=move?1+(1-q)**2*2.5:1,hop=move&&q===1?-Math.abs(sin((t-i*.16)*5))*8:0;
+  c.save();c.translate(w/2+(i-1)*size*1.05,h*.14+hop);c.scale(k,k);c.globalAlpha=q;c.lineWidth=size/4;c.strokeStyle='#1d1a39';c.strokeText(ch,0,0);c.lineWidth=size/10;c.strokeStyle='#fff';c.strokeText(ch,0,0);c.fillStyle=i<2?'#ff3b4e':'#ffd54a';c.fillText(ch,0,0);c.restore()});c.restore()}
+// 写真の左上に王冠が落ちてくる
+function winCrown(c,x,y,t,move){if(t<0)return;const q=Math.min(1,t/.45),drop=move?(1-q*q)*-160+(q===1&&t<.75?-sin((t-.45)/.3*PI)*16:0):0;
+ c.save();c.translate(x+12,y+4+drop);c.rotate(-.4);c.beginPath();[[-34,0],[-40,-42],[-18,-22],[0,-52],[18,-22],[40,-42],[34,0]].forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.closePath();
+ c.fillStyle='#ffd54a';c.strokeStyle='#1d1a39';c.lineWidth=6;c.lineJoin='round';c.stroke();c.fill();
+ [[-40,-42,'#35e8ff'],[0,-52,'#ff3b4e'],[40,-42,'#35e8ff']].forEach(([a,b,col])=>{c.fillStyle=col;c.beginPath();c.arc(a,b,7,0,7);c.fill();c.lineWidth=3;c.stroke()});c.restore()}
 let battleId=0,wait=0;
 const load=src=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>r(i);i.src=src});
 // 3D対戦場：撮った技を超高速ループし、残像の集まりがブレの形になる
@@ -522,7 +540,7 @@ async function battle(me,foe){clearTimeout(wait);const id=++battleId;
  let t0=performance.now();
  // スキップ：カード紹介中は浮き出る場面の頭まで、対峙してからは決着まで。浮き出る〜変身は飛ばせない。決着後の演出は飛ばさない
  $('bs').style.display='none';$('bs').onclick=()=>{const el=(performance.now()-t0)/1000,to=el<IN?IN:el>=IN+RISE-.3?END:el;if(el<to)t0-=(to-el)*1000};
- let freeze=0,prev=performance.now(),hitN=-1,atkN=-1,morphed=false,ended=false,landed=false,BP=[];const lag=st.map(x=>x.hp);
+ let freeze=0,prev=performance.now(),hitN=-1,atkN=-1,morphed=false,ended=false,landed=false,shots=0,BP=[];const lag=st.map(x=>x.hp);
  function draw(now){if(id!==battleId)return;const dt=Math.max(0,Math.min(.05,(now-prev)/1000));prev=now;
   if(now<freeze){requestAnimationFrame(draw);return}
   // とどめはスローモーション
@@ -560,6 +578,7 @@ async function battle(me,foe){clearTimeout(wait);const id=++battleId;
   const ang=(sin(t*.55)*.4*ease(t-IN-RISE))*(1-ease(e/2.5)),d=dist*(hit&&cur.crit?.82:1)*(t>=IN?.8+.2*mv:1)*(1-.38*ease(e/1.2));
   bcam.position.set(Math.sin(ang)*d,4.2+sin(t*.4)*.5,Math.cos(ang)*d);bcam.lookAt(0,0,0);R.render(BS,bcam);
   c.setTransform(1,0,0,1,0,0);c.fillStyle=cur&&cur.crit&&hit?'#5a1238':'#1d1a39';c.fillRect(0,0,w,h);
+  const vt=!win&&ko>.25?ko-.25:-1;if(vt>=0)winRays(c,w,h,vt,JO.shake);
   c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   if(t>=IN&&morph<.5){const ch=h*.55,cw=ch*.8;c.save();c.globalAlpha=(1-.92*ease(A_/2.2))*(1-morph*2);c.translate(w/2,h*.5);c.fillStyle=TEAM[0];c.fillRect(-cw/2-8,-ch/2-8,cw+16,ch+16);c.drawImage(im[0],-cw/2,-ch/2,cw,ch);c.restore()}
   const sink=ease((e-2.3)/1.2),land=e-3.5,CH=h*.48,CW=CH*.8,CY=h*.58;
@@ -597,9 +616,12 @@ async function battle(me,foe){clearTimeout(wait);const id=++battleId;
    c.fillStyle='#ffd54a';for(let i=0;i<14;i++){const g=i*.45+n,rr=20+k*w*.45;c.beginPath();c.arc(x+Math.cos(g)*rr,y+Math.sin(g)*rr,9*(1-k),0,7);c.fill()}
    if(BP.n!==n){BP.n=n;const[ax,ay]=screen(cur.a);burst(BP,x,y,cur.crit?70:30,cur.crit?'#ffd54a':'#'+kind(F[cur.a].n).el[3].toString(16).padStart(6,'0'),cur.crit?520:340,Math.atan2(y-ay,x-ax))}
     text('-'+cur.dm,x,y-k*60,Math.round((cur.crit?58:42)*(1+Math.max(0,1-k*4)*.6)),cur.crit?'#ffd54a':'#fff');if(cur.crit)text('会心！',x,y+50,30,'#ff3b4e')}
+  // 花火を8発
+  if(vt>=0&&JO.shake&&shots<8&&vt>shots*.45){const i=shots++;burst(BP,w*(i%2?.8:.2)+(Math.random()-.5)*w*.2,h*(.18+Math.random()*.3),45,WINC[i%5],300);noise(.25,.14,900+i*150)}
   sparks(c,BP,dt);
-  if(!ended&&ko>.25){ended=true;jingle(win?[440,370,294,220]:[523,659,784,1047])}
+  if(!ended&&ko>.25){ended=true;if(win)jingle([440,370,294,220]);else{[[523,0],[523,.13],[523,.26],[659,.4],[784,.62],[659,.84],[1047,1]].forEach(([f,d])=>{tone(f,d===1?.9:.16,'square',.06,f,d);tone(f/2,d===1?.9:.16,'triangle',.1,f/2,d)});buzz([80,50,80,50,200])}}
   if(!landed&&land>0){landed=true;noise(.2,.3,700);buzz(50);if(!win)burst(BP,w/2,CY,80,'#ffd54a',520)}
+  if(vt>=0){winCrown(c,w/2-CW/2,CY-CH/2,land,JO.shake);winFront(c,w,h,vt,JO.shake)}
   if(ko>.25){text(win?'まだ届かない…':who+'を超えた！',w/2,h*.25,40,win?'#9fd4ff':'#ffd54a');text(whos[win]+'の勝ち！',w/2,h*.25+46,20,'#fff');$('bk').style.display='flex'}
   // 自動で進む対戦だと示す表示（左上で点滅）
   const FACE=IN+RISE-.3;$('bs').style.display=t<IN||(t>=FACE&&t<END)?'block':'none';
