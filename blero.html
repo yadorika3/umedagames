@@ -45,6 +45,9 @@ button:active{transform:scale(.88)}
 #rp span{position:absolute;top:-40px;left:14px;color:#fff;font-size:20px;animation:bl 1s steps(2,start) infinite}
 @keyframes bl{to{visibility:hidden}}
 #cmd{bottom:11%}
+#rs,#bs{position:absolute;right:6px;z-index:9;height:44px;padding:0 10px;border:0;background:none;color:#fff;font:18px 'Dela Gothic One',sans-serif;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+#rs{bottom:4px}#bs{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+#rs:active,#bs:active{color:#ffd54a}
 </style></head><body><div id="g">
 <canvas id="v"></canvas>
 <div class="a" id="hud"><span id="sc"></span><span id="rd"></span></div>
@@ -56,6 +59,8 @@ button:active{transform:scale(.88)}
 <div class="a" id="rp"><span>▶ リプレイ</span></div><div class="a" id="fl"></div>
 <div class="a" id="ov"><div id="box"></div></div>
 <canvas class="a" id="bt"></canvas><div class="a" id="bk"><button id="bn">もう一回撮る</button><button id="bh">タイトル</button></div>
+<button id="rs" type="button" style="display:none">スキップ ▶▶︎</button>
+<button id="bs" type="button" style="display:none">スキップ ▶▶︎</button>
 </div>
 <script>
 // iPhone / iOS Safari のページズームを抑止
@@ -514,7 +519,9 @@ async function battle(me,foe){clearTimeout(wait);const id=++battleId;
  const home=[new THREE.Vector3(-1.15,0,2.2),new THREE.Vector3(1.15,0,-2.2)],ease=x=>{x=Math.max(0,Math.min(1,x));return 1-(1-x)**3};
  const text=(t,x,y,size,col)=>{c.font=size+"px 'Dela Gothic One',sans-serif";c.textAlign='center';c.lineJoin='round';c.lineWidth=size/5;c.strokeStyle='#1d1a39';c.fillStyle=col;c.strokeText(t,x,y,w-20);c.fillText(t,x,y,w-20)};
  const screen=i=>{const p=fighters[i].g.position.clone().project(bcam);return[(p.x+1)/2*w,(1-p.y)/2*h]};
- let t0=performance.now();cv.onclick=()=>{const e=(performance.now()-t0)/1000;const to=e<IN/2?IN/2:e<IN?IN:e<IN+RISE?IN+RISE:e<END?END:END+2.5;if(e<to)t0-=(to-e)*1000};
+ let t0=performance.now();
+ // スキップ：カード紹介中は浮き出る場面の頭まで、対峙してからは決着まで。浮き出る〜変身は飛ばせない。決着後の演出は飛ばさない
+ $('bs').style.display='none';$('bs').onclick=()=>{const el=(performance.now()-t0)/1000,to=el<IN?IN:el>=IN+RISE-.3?END:el;if(el<to)t0-=(to-el)*1000};
  let freeze=0,prev=performance.now(),hitN=-1,atkN=-1,morphed=false,ended=false,landed=false,BP=[];const lag=st.map(x=>x.hp);
  function draw(now){if(id!==battleId)return;const dt=Math.max(0,Math.min(.05,(now-prev)/1000));prev=now;
   if(now<freeze){requestAnimationFrame(draw);return}
@@ -563,7 +570,7 @@ async function battle(me,foe){clearTimeout(wait);const id=++battleId;
   if(land>0&&land<.6){c.globalAlpha=(1-land/.6)*.8;c.fillStyle='#fff';c.fillRect(w/2-CW/2,CY-CH/2,CW,CH);c.globalAlpha=1}
   if(morph>.3&&morph<.75){c.globalAlpha=(1-Math.abs(morph-.5)*4)*.6;c.fillStyle='#fff';c.fillRect(-50,-50,w+100,h+100);c.globalAlpha=1}
   // 過去→今の順にカードと能力を紹介
-  if(t<IN){const i=t<IN/2?1:0,z=F[i],k=kind(z.n),q=ease((t-(i?0:IN/2))/.3),ch=Math.max(h*.34,Math.min(h*.5,h-300)),cw=ch*.8;
+  if(t<IN){const i=t<IN/2?1:0,z=F[i],k=kind(z.n),q=ease((t-(i?0:IN/2))/.3),ch=Math.max(h*.34,Math.min(h*.5,h-350)),cw=ch*.8;
    c.fillStyle='#1d1a39';c.fillRect(-50,-50,w+100,h+100);c.save();c.translate((1-q)*w*(i?-1:1),0);
    c.fillStyle=TEAM[i];c.fillRect(w/2-cw/2-8,52,cw+16,ch+16);c.drawImage(im[i],w/2-cw/2,60,cw,ch);
    let y=ch+102;text(whos[i],w/2,34,22,'#fff');text(z.n,w/2,y,24,'#ffd54a');
@@ -594,9 +601,12 @@ async function battle(me,foe){clearTimeout(wait);const id=++battleId;
   if(!ended&&ko>.25){ended=true;jingle(win?[440,370,294,220]:[523,659,784,1047])}
   if(!landed&&land>0){landed=true;noise(.2,.3,700);buzz(50);if(!win)burst(BP,w/2,CY,80,'#ffd54a',520)}
   if(ko>.25){text(win?'まだ届かない…':who+'を超えた！',w/2,h*.25,40,win?'#9fd4ff':'#ffd54a');text(whos[win]+'の勝ち！',w/2,h*.25+46,20,'#fff');$('bk').style.display='flex'}
+  // 自動で進む対戦だと示す表示（左上で点滅）
+  const FACE=IN+RISE-.3;$('bs').style.display=t<IN||(t>=FACE&&t<END)?'block':'none';
+  if(t>=FACE&&t<END&&now%1100<800){c.save();c.setTransform(1,0,0,1,0,0);c.fillStyle='#ffd54a';c.font="24px 'Dela Gothic One',sans-serif";c.textAlign='left';c.textBaseline='middle';c.fillText('▶\ufe0e 観戦中',14,16);c.restore()}
   requestAnimationFrame(draw)}
  requestAnimationFrame(draw)}
-const leave=go=>{battleId++;$('bt').style.display=$('bk').style.display='none';go()};
+const leave=go=>{battleId++;$('bt').style.display=$('bk').style.display=$('bs').style.display='none';go()};
 $('bn').onclick=()=>leave(next);$('bh').onclick=()=>leave(title);
 function result(){state='idle';noise(.07,.3,6000);noise(.12,.2,2500);buzz(40);JFL=.9;say('');
  const shot=mk();shot.width=400;shot.height=500;const c=shot.getContext('2d');
@@ -610,7 +620,7 @@ function result(){state='idle';noise(.07,.3,6000);noise(.12,.2,2500);buzz(40);JF
  const nm=creature(pt);c.font="34px 'Dela Gothic One',sans-serif";c.textAlign='center';c.lineJoin='round';c.lineWidth=8;c.strokeStyle='#fff';c.fillStyle='#1d1a39';c.strokeText(nm,200,474,370);c.fillText(nm,200,474,370);
  record(nm,pt,shot.toDataURL('image/jpeg',.6));
  const me={n:nm,p:pt,d:today(),w:names.length?names[names.length-1].replace('★NEW ',''):'',ph:shot.toDataURL('image/jpeg',.6),k:keys.join('')},foe=rival();keep(me);
- menu(`<div id="ph"></div><div style="margin-top:12px;font:700 15px/1.6 system-ui,sans-serif">${names.join('　')||'必殺技なし…'}${mult>1?'　コンボ×'+mult:''}</div><!--go-->${h?`<div style="margin-top:10px;font:12px/1.6 system-ui,sans-serif;opacity:.7">ヒント：「${fmt(h[0].slice(0,2))}」で始まる技がある</div>`:''}${foe?'':card(nm,pt)}`,foe?'対戦する':'タイトルへ',foe?()=>battle(me,foe):title);
+ menu(`<div id="ph"></div><div style="margin-top:12px;font:700 15px/1.6 system-ui,sans-serif">${names.join('　')||'必殺技なし…'}${mult>1?'　コンボ×'+mult:''}</div><!--go-->${h?`<div style="margin-top:10px;font:12px/1.6 system-ui,sans-serif;opacity:.7">ヒント：「${fmt(h[0].slice(0,2))}」で始まる技がある</div>`:''}${foe?'':card(nm,pt)}`,foe?'対戦':'タイトルへ',foe?()=>battle(me,foe):title);
  $('ph').append(shot);if(!foe) $('go').insertAdjacentHTML('beforebegin','次の撮影から、この子と対戦！<br>')}
 let last=performance.now();
 let snap='';
@@ -622,7 +632,11 @@ function replaySound(a,i,u,slow){if(state!=='cut')rC=false;
  if(!a){rI=-1;rS=false;return}
  if(i!==rI){rI=i;if(a.m){jingle([523,784,1047]);buzz(30)}else noise(.12,.12,900)}
  if(slow!==rS){rS=slow;if(!slow){noise(.2,.25,2000);tone(160,.25,'sine',.2,40);buzz(40)}}}
-function tick(now){requestAnimationFrame(tick);if($('bt').style.display==='block'){last=now;return}const dt=Math.min(.05,(now-last)/1000);last=now;
+function tick(now){requestAnimationFrame(tick);if($('bt').style.display==='block'){last=now;return}const dt=Math.min(.05,(now-last)/1000);last=now;step(now,dt)}
+// リプレイのスキップ：音と振動を止めて残りを一気に進める（写真のブレは同じように重なる）
+$('rs').onclick=()=>{if(state!=='play')return;const{snd,shake}=JO;JO.snd=JO.shake=false;const now=performance.now();
+ for(let i=0;i<5000&&state==='play'&&list[idx];i++)step(now,1/60);JO.snd=snd;JO.shake=shake;$('rs').style.display='none'};
+function step(now,dt){
  const cur=state==='play'&&list[idx],slow=!!cur&&!!cur.m&&t/cur.d>.3&&t/cur.d<.7,sc=state==='play'?(slow?.18:.4):1;t+=dt*sc;
  $('lines').style.display=slow?'block':'none';
  replaySound(cur,idx,cur?t/cur.d:0,slow);
@@ -639,7 +653,7 @@ function tick(now){requestAnimationFrame(tick);if($('bt').style.display==='block
   else{const u=Math.min(1,t/a.d);o=a.m?a.m[3](u):a.f(u);say(a.m?a.m[1]+'！':'');if(u>=(idx&&idx===list.length-1?HOLD:1)){idx++;t=0}}}
  if(state==='play'&&idx===1&&list[1]){const w=Math.min(1,t/list[1].d/.25);
   Object.keys({...PEACE,...o}).forEach(k=>{if(k==='o')return;const a=PEACE[k]??REST[k]??0,b=o[k]??REST[k]??0;o[k]=a+(b-a)*w})}
- $('rp').style.display=state==='play'?'block':'none';$('fl').style.opacity=state==='cut'?Math.max(0,1-t*3):0;
+ $('rp').style.display=state==='play'?'block':'none';$('rs').style.display=state==='play'&&list[idx]?'block':'none';$('fl').style.opacity=state==='cut'?Math.max(0,1-t*3):0;
  const now_=state==='play'&&list[idx];$('cmd').textContent=now_?fmt([...(now_.m?now_.m[0]:now_.k||'')].join(' ')):'';
  peace.visible=state==='cue'||(state==='play'&&idx===0);if(state==='cue'){o=PEACE;bend=bv=0;lastX=0}
  if(state==='input'){lt+=dt;o=live?live.f(Math.min(1,lt/live.d)):PEACE;}
